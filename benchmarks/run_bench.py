@@ -320,7 +320,7 @@ async def _main_async(args: argparse.Namespace) -> int:
         aggregate["gate_passed"] = all(aggregate["gates"].values())
     report = {
         "benchmark_version": 1,
-        "tool": {"name": "auditmcp", "version": "3.1.0"},
+        "tool": {"name": "auditmcp", "version": "3.1.1"},
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "configuration": {
             "runs": args.runs,

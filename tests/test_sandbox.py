@@ -31,7 +31,7 @@ def test_docker_command_is_hardened(tmp_path: Path) -> None:
         target_mount=target,
         canary_dir=canary,
         escape_dir=escape,
-        image="auditmcp-sandbox:3.1.0",
+        image="auditmcp-sandbox:3.1.1",
         server_command=("python", "/opt/target/server.py"),
         container_name="auditmcp-test",
     )
@@ -56,7 +56,7 @@ def test_docker_command_is_hardened(tmp_path: Path) -> None:
         "AUDITMCP_SANDBOX=1",
     ):
         assert required in joined, required
-    assert argv[-3:] == ["auditmcp-sandbox:3.1.0", "python", "/opt/target/server.py"]
+    assert argv[-3:] == ["auditmcp-sandbox:3.1.1", "python", "/opt/target/server.py"]
 
 
 def test_sandbox_config_validation_rejects_unsafe_values() -> None:
@@ -66,6 +66,28 @@ def test_sandbox_config_validation_rejects_unsafe_values() -> None:
         SandboxConfig(memory_mb=1).validated()
     with pytest.raises(SandboxError, match="cpu"):
         SandboxConfig(cpus=99).validated()
+
+
+def test_docker_availability_waits_for_a_slow_daemon(monkeypatch) -> None:
+    from auditmcp import sandbox as sandbox_module
+
+    seen: dict[str, float] = {}
+
+    class Result:
+        returncode = 0
+        stdout = "29.10.1\n"
+        stderr = ""
+
+    def fake_run(command, **kwargs):
+        seen["timeout"] = kwargs["timeout"]
+        return Result()
+
+    monkeypatch.setattr(sandbox_module.shutil, "which", lambda name: "/usr/bin/docker")
+    monkeypatch.setattr(sandbox_module.subprocess, "run", fake_run)
+    ok, detail = sandbox_module.docker_available()
+    assert ok is True
+    assert detail == "29.10.1"
+    assert seen["timeout"] >= 15.0
     with pytest.raises(SandboxError, match="pids"):
         SandboxConfig(pids_limit=2).validated()
     with pytest.raises(SandboxError, match="probe timeout"):

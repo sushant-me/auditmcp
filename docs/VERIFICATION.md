@@ -1,9 +1,9 @@
-# Verification record - auditmcp 3.1.0
+# Verification record - auditmcp 3.1.1
 
 **Date:** 2026-12-25
 **Host:** Linux x86_64, Python 3.11.18, Docker 29.10.1, local SSD
-**Sandbox image:** `auditmcp-sandbox:3.1.0` (`python:3.11-slim` + `mcp==2.4.0`)
-**Scope:** final auditmcp 3.1.0 source tree, including the HTML report and product release checks.
+**Sandbox image:** `auditmcp-sandbox:3.1.1` (`python:3.11-slim` + `mcp==2.4.0`)
+**Scope:** final auditmcp 3.1.1 source tree, including the HTML report and product release checks.
 
 ## Full gate (`./scripts/verify.sh`)
 
@@ -14,13 +14,13 @@
 | Lint | `uv run ruff check .` | PASS - all checks passed |
 | Strict typing | `uv run mypy src/auditmcp` | PASS - no issues in 14 source files |
 | Sandbox build | `uv run auditmcp sandbox-build` | PASS - image built |
-| Unit / CLI / adversarial / Docker tests | `uv run pytest` | **329 passed** (11.37 s) |
+| Unit / CLI / adversarial / Docker tests | `uv run pytest` | **330 passed** (22.97 s) |
 | Deterministic stress campaign | `uv run python scripts/stress_100k.py` | **100,000 checks, `ok: true`** |
 | Release gate | `uv run python benchmarks/run_bench.py --runs 3` | **ALL 6 GATES PASS** |
 | CLI end-to-end benign scan | `auditmcp scan B15 --out ... --offline --registry-snapshot ... --sandbox require --require-verifymcp` | PASS - 7 tools, 0 findings, all five stages completed, exit 0, HTML report emitted |
 | Policy validation | `auditmcp verify-policy ... --require-verifymcp` | `VALID policy (verifymcp)` |
 | Attestation verification | `auditmcp verify-attestation ... --report ... --html ... --sarif ... --policy ...` | `VALID Ed25519 attestation`; report, HTML, SARIF, and policy hashes all `OK` |
-| Package build | `uv build` | PASS - wheel 100 KB, sdist 161 KB |
+| Package build | `uv build` | PASS - wheel 100 KB, sdist 162 KB |
 
 ### Release-gate metrics
 
@@ -34,9 +34,9 @@
 | Policies validated by verifymcp's parser | **40 / 40** | PASS |
 | Stage errors (`failed`/`missing`/`error`) | **0** | PASS |
 | Distinct determinism digests over 3 runs | **1** (`b06eed387e4d09d2…`) | PASS |
-| Full-corpus wall time | 41.1 s / 22.2 s / 16.8 s | tracked |
-| Mean per-target scan time | 1.03 s | tracked |
-| Per-target min / max | 0.81 s / 2.61 s | tracked |
+| Full-corpus wall time | 33.7 s / 41.8 s / 40.9 s | tracked |
+| Mean per-target scan time | 0.84 s | tracked |
+| Per-target min / max | 0.39 s / 1.37 s | tracked |
 
 Determinism digest (full):
 `b06eed387e4d09d2bdc87afb1698b991695e762ddc52e13217e5c28e3afc4f72`
@@ -52,7 +52,7 @@ Stress campaign (40,000 tool-definition audits, 30,000 strict-JSON mutations,
 | Check | Result |
 |---|---|
 | Standalone wheel in a clean Python 3.11 venv with **no verifymcp installed** | PASS - scan exit 0, policy validated via vendored verifymcp parser (`validator=verifymcp`), `verify-policy --require-verifymcp` returns `VALID policy (verifymcp)` |
-| PyInstaller zero-install binary | PASS - final Linux x86_64 binary ~55 MB; `version` returns 3.1.0; `scan B15 --sandbox require --require-verifymcp` exits 0 with all stages completed and vendored verifymcp validation |
+| PyInstaller zero-install binary | PASS - final Linux x86_64 binary ~55 MB; `version` returns 3.1.1; `scan B15 --sandbox require --require-verifymcp` exits 0 with all stages completed and vendored verifymcp validation |
 | Docker sandbox integration tests | PASS (`tests/test_sandbox.py`: 18 tests) - V24 path traversal (`AMCP701`), V25 shell+SQL (`AMCP702`/`AMCP703`), benign B01/B02/B03 resistance, canary tamper (`AMCP705`), hard timeout, per-probe timeout fail-closed, oversized amplification (`AMCP704`), write escape (`AMCP706`) |
 | Action YAML and shell syntax | PASS - `action.yml` and `.github/workflows/ci.yml` parse as YAML; all embedded `run:` scripts pass `bash -n` |
 | Action scan step simulation | PASS - run with env-provided inputs against B01; exit code 0, `GITHUB_OUTPUT` contains exit code, report/SARIF/policy/attestation paths, and findings digest |
@@ -124,7 +124,7 @@ cd /home/logic/sushant/auditmcp
 ./scripts/build_portable.sh
 # Isolated wheel (no verifymcp installed):
 uv venv /tmp/amcp-venv --python 3.11
-uv pip install --python /tmp/amcp-venv/bin/python dist/auditmcp-3.1.0-py3-none-any.whl
+uv pip install --python /tmp/amcp-venv/bin/python dist/auditmcp-3.1.1-py3-none-any.whl
 /tmp/amcp-venv/bin/auditmcp scan benchmarks/benign_servers/B15_safe_combined_repo/repo \
   --out /tmp/amcp-out --offline --sandbox off --require-verifymcp --no-sign
 ```

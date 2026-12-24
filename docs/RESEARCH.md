@@ -119,7 +119,7 @@ normal path prefers a live verifymcp installation or sibling checkout.
 Latest full gate (3 runs): 25/25 vulnerable targets, 33/33 expected assertions,
 0/15 critical or high false positives, 40/40 verifymcp-validated policies, one
 unique determinism digest across 3 runs (`b06eed387e4d09d2…`). Mean scan latency
-was ~1.03 s per target; full-corpus wall time was ~17–41 s per run on one Linux
+was ~0.84 s per target; full-corpus wall time was ~34–42 s per run on one Linux
 host. Detailed tables are in [`BENCHMARKS.md`](BENCHMARKS.md) and the raw result
 in [`../benchmarks/results/benchmark.json`](../benchmarks/results/benchmark.json).
 
@@ -171,7 +171,7 @@ PyPI/npm when `--offline` is not set.
 1. Install Python 3.11+, uv, and Docker.
 2. `uv sync --group dev --locked`.
 3. `uv run auditmcp sandbox-build`.
-4. `uv run pytest` - 329 tests.
+4. `uv run pytest` - 330 tests.
 5. `uv run python scripts/stress_100k.py` - 100,000 randomized stress checks.
 6. `uv run python benchmarks/run_bench.py --runs 3`.
 7. `./scripts/verify.sh` - full gate including wheel/sdist build.

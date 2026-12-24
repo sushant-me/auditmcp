@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.1.1 - 2026-12-25
+
+### Fixed
+
+- Docker daemon availability checks now allow up to 20 seconds and image
+  inspection up to 15 seconds, so a cold GitHub Actions runner does not turn a
+  slow `docker info` into a false sandbox failure.
+- Updated pinned GitHub Actions to current releases.
+
+### Verification
+
+- 330 tests pass on Python 3.11.18.
+
 ## 3.1.0 - 2026-12-25 (Product Release)
 
 ### Added

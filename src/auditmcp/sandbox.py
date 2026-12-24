@@ -45,7 +45,7 @@ SandboxStatus = Literal[
     "failed",
 ]
 
-DEFAULT_IMAGE = "auditmcp-sandbox:3.1.0"
+DEFAULT_IMAGE = "auditmcp-sandbox:3.1.1"
 SANDBOX_LABEL = "AUDITMCP_SANDBOX=1"
 SANDBOX_UID_GID = "65534:65534"
 CONTAINER_TARGET = "/opt/target"
@@ -85,6 +85,8 @@ FILE_TOOL_TOKENS = frozenset(
 
 _MAX_PROBES = 80
 _MAX_RESPONSE_TEXT = 256 * 1024
+DOCKER_INFO_TIMEOUT_SECONDS = 20.0
+DOCKER_INSPECT_TIMEOUT_SECONDS = 15.0
 
 
 @dataclass(frozen=True)
@@ -179,7 +181,10 @@ def docker_available() -> tuple[bool, str]:
     if shutil.which("docker") is None:
         return False, "docker CLI is not installed"
     try:
-        result = _run_quick(["docker", "info", "--format", "{{.ServerVersion}}"], timeout=5.0)
+        result = _run_quick(
+            ["docker", "info", "--format", "{{.ServerVersion}}"],
+            timeout=DOCKER_INFO_TIMEOUT_SECONDS,
+        )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, f"docker info failed: {exc}"
     if result.returncode != 0:
@@ -190,7 +195,10 @@ def docker_available() -> tuple[bool, str]:
 
 def image_present(image: str) -> tuple[bool, str]:
     try:
-        result = _run_quick(["docker", "image", "inspect", image], timeout=5.0)
+        result = _run_quick(
+            ["docker", "image", "inspect", image],
+            timeout=DOCKER_INSPECT_TIMEOUT_SECONDS,
+        )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, f"docker image inspect failed: {exc}"
     if result.returncode != 0:

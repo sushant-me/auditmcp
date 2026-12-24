@@ -16,7 +16,7 @@ def _report(*, findings: list[dict] | None = None) -> dict:
         counts[finding["severity"]] += 1
     return {
         "report_version": 1,
-        "tool": {"name": "auditmcp", "version": "3.1.0"},
+        "tool": {"name": "auditmcp", "version": "3.1.1"},
         "target": "repo <script>alert(1)</script>",
         "generated_at": "2026-12-01T00:00:00Z",
         "complete": True,

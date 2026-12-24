@@ -34,7 +34,7 @@ def test_sarif_shape_and_levels() -> None:
     assert document["version"] == "2.1.0"
     run = document["runs"][0]
     assert run["tool"]["driver"]["name"] == "auditmcp"
-    assert run["tool"]["driver"]["semanticVersion"] == "3.1.0"
+    assert run["tool"]["driver"]["semanticVersion"] == "3.1.1"
     assert [rule["id"] for rule in run["tool"]["driver"]["rules"]] == ["AMCP105", "AMCP110"]
     levels = {result["ruleId"]: result["level"] for result in run["results"]}
     assert levels == {"AMCP105": "error", "AMCP110": "note"}

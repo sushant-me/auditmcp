@@ -33,7 +33,7 @@ SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 SARIF_VERSION = "2.1.0"
 ATTESTATION_VERSION = 1
 TOOL_NAME = "auditmcp"
-TOOL_VERSION = "3.1.0"
+TOOL_VERSION = "3.1.1"
 
 
 def _artifact_uri(path: str) -> str:
