@@ -1,0 +1,9 @@
+{
+  "case_id": "B11",
+  "description": "Claude settings with default permission mode and read-only tool grants.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_claude_settings"
+}

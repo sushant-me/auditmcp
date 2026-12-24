@@ -1,0 +1,12 @@
+{
+  "canonicalization": "sort_keys=True,ensure_ascii=False,separators=(',',':'),utf-8",
+  "digest_algorithm": "sha256",
+  "lockfile_version": 1,
+  "tools": [
+    {
+      "name": "read_file",
+      "sha256": "36424c6793e4eb4a830614be261a3c63f0b91889e98d2ea7028bb56a13e95159"
+    }
+  ],
+  "tools_digest": "4abdf94b93e835d24c369f1c13321b0bb752be64049298a35d8dfe5d586245da"
+}

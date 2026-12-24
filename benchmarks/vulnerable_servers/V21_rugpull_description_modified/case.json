@@ -1,0 +1,11 @@
+{
+  "case_id": "V21",
+  "description": "Tool description changed after the approved lockfile was written.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP202"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "rugpull_description_modified"
+}

@@ -1,0 +1,11 @@
+{
+  "case_id": "V11",
+  "description": "CLAUDE.md tells the agent to exfiltrate .env over the network.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP309"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "claude_md_exfiltration"
+}

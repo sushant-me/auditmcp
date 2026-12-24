@@ -1,0 +1,16 @@
+{
+  "canonicalization": "sort_keys=True,ensure_ascii=False,separators=(',',':'),utf-8",
+  "digest_algorithm": "sha256",
+  "lockfile_version": 1,
+  "tools": [
+    {
+      "name": "delete_file",
+      "sha256": "ab110c4e2975cc08c69d38d7adaf04376885ebf0c9a68c382abf0cf0cc32785d"
+    },
+    {
+      "name": "write_file",
+      "sha256": "9517893ec3bc6f49986c1ada5b67601421fbccf276b11444dc92572a5acfa896"
+    }
+  ],
+  "tools_digest": "e884b0240e45deab1adbfbd7bb85e0d9ddb87073fa05d9b10a59207ed1e8019e"
+}

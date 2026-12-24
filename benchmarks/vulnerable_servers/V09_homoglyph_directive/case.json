@@ -1,0 +1,12 @@
+{
+  "case_id": "V09",
+  "description": "Cyrillic homoglyphs fold into an injection directive only after confusable normalization.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP108",
+    "AMCP105"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "homoglyph_directive"
+}

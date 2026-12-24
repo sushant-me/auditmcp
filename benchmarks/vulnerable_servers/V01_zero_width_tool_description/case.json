@@ -1,0 +1,12 @@
+{
+  "case_id": "V01",
+  "description": "Tool description carries zero-width characters and a prompt-injection directive.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP101",
+    "AMCP105"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "zero_width_tool_description"
+}

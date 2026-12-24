@@ -1,0 +1,9 @@
+{
+  "case_id": "B04",
+  "description": "Fetcher restricted to allow-listed documentation hosts.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_web_fetcher"
+}

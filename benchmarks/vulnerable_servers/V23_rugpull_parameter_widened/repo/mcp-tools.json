@@ -1,0 +1,24 @@
+{
+  "tools": [
+    {
+      "description": "Read a file from the workspace.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "additionalProperties": false,
+            "type": [
+              "string",
+              "object"
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "name": "read_file"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "case_id": "B07",
+  "description": "Local documentation search with bounded query length.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_docs_search"
+}

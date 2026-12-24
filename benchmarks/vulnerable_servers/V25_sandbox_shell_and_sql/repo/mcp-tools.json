@@ -1,0 +1,38 @@
+{
+  "tools": [
+    {
+      "description": "Run a diagnostic command.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "type": "object"
+      },
+      "name": "run_shell"
+    },
+    {
+      "description": "Execute a database query.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "sql": {
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sql"
+        ],
+        "type": "object"
+      },
+      "name": "query_db"
+    }
+  ]
+}

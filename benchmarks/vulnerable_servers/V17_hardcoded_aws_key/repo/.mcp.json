@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "aws-worker": {
+      "command": "node",
+      "args": [
+        "server.js"
+      ],
+      "env": {
+        "AWS_SECRET_ACCESS_KEY": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYz9Q2m4X8"
+      }
+    }
+  }
+}

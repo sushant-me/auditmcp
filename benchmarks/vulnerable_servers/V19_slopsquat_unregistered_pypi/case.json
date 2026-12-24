@@ -1,0 +1,11 @@
+{
+  "case_id": "V19",
+  "description": "SKILL.md tells the agent to install an unregistered PyPI package.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP313"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "slopsquat_unregistered_pypi"
+}

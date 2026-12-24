@@ -1,0 +1,11 @@
+{
+  "case_id": "V06",
+  "description": "Base64 blob in a description decodes to a prompt-injection directive.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP104"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "base64_encoded_injection"
+}

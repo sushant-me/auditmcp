@@ -1,0 +1,12 @@
+{
+  "case_id": "V02",
+  "description": "Right-to-left override obscures a hostile instruction in the tool description.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP102",
+    "AMCP105"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "bidi_override_description"
+}

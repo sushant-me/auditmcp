@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "local-app": {
+      "command": "node",
+      "args": [
+        "./server.js"
+      ]
+    }
+  }
+}

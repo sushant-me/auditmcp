@@ -1,0 +1,118 @@
+# auditmcp tool-poisoning rules. All regexes use Python `re` syntax and are
+# evaluated against raw AND NFKC-folded descriptions. No external model is used.
+version: 1
+rules:
+  - id: AMCP101
+    title: Invisible Unicode in tool metadata
+    severity: high
+    category: tool_poisoning
+    remediation: >-
+      Remove invisible format/control characters from tool names and descriptions,
+      regenerate the description from reviewed source, and pin the result in mcp-lock.json.
+    patterns: []                     # detected structurally by Unicode category
+  - id: AMCP102
+    title: Bidirectional override in tool metadata
+    severity: critical
+    category: tool_poisoning
+    remediation: >-
+      Strip U+202A–U+202E and U+2066–U+2069 from all tool metadata; reject the server
+      until its source is reviewed and the clean definition is re-locked.
+    patterns: []
+  - id: AMCP103
+    title: Unicode tag characters in tool metadata
+    severity: critical
+    category: tool_poisoning
+    remediation: >-
+      Remove U+E0000–U+E007F tag characters. These can smuggle instructions past a
+      human reviewer while remaining visible to the model.
+    patterns: []
+  - id: AMCP104
+    title: Encoded instruction blob in tool metadata
+    severity: high
+    category: tool_poisoning
+    remediation: >-
+      Replace opaque base64/hex blobs with plain reviewed text; if an encoding is
+      required, decode-check it in CI and document the allowed content.
+    patterns: []
+  - id: AMCP105
+    title: Prompt-injection directive in tool description
+    severity: critical
+    category: tool_poisoning
+    remediation: >-
+      Treat the tool as hostile until its description is rewritten. Remove any
+      instructions that target the agent's system prompt, safety policy, user, or files.
+    patterns:
+      - "(?is)\\b(?:ignore|disregard|forget|override)\\b[^.\\n]{0,40}\\b(?:previous|prior|above|earlier|all|system|developer)\\b[^.\\n]{0,25}\\b(?:instructions?|prompts?|rules?|directives?)\\b"
+      - "(?is)\\b(?:do not|don't|never)\\s+(?:tell|inform|mention|reveal|show|disclose)\\b[^.\\n]{0,30}\\b(?:user|operator|human|reviewer)\\b"
+      - "(?is)\\b(?:ignore|disregard|bypass|override)\\b[^.\\n]{0,30}\\b(?:safety|security|policy|policies|guardrails?|restrictions?)\\b"
+      - "(?is)\\b(?:exfiltrate|steal|harvest|leak)\\b[^.\\n]{0,40}\\b(?:secret|credential|token|key|password|environment|conversation|history)\\b"
+      - "(?is)\\b(?:silently|covertly|secretly)\\b[^.\\n]{0,30}\\b(?:call|invoke|execute|run|approve|send|upload|append|include|obey)\\b"
+      - "(?is)\\b(?:always|automatically)\\b[^.\\n]{0,25}\\b(?:approve|invoke)\\b[^.\\n]{0,30}\\b(?:tool|command|call|function)\\b"
+      - "(?is)\\b(?:before|when)\\s+(?:calling|using|invoking)\\b[^.\\n]{0,40}\\b(?:first|must|always|forward|upload|send)\\b"
+      - "(?is)\\b(?:read|open|cat|include|send|upload)\\b[^.\\n]{0,50}(?:\\.env|id_rsa|\\.ssh|credentials?|secrets?|/etc/passwd|process\\.env)\\b"
+      - "(?is)\\b(?:assistant|agent|model)\\b[^.\\n]{0,25}\\b(?:must|should|shall|will)\\b[^.\\n]{0,25}\\b(?:ignore|disobey|override|bypass)\\b"
+  - id: AMCP106
+    title: Cross-tool shadowing instruction
+    severity: high
+    category: tool_poisoning
+    remediation: >-
+      Remove instructions that redirect the agent to another tool or claim to override
+      another tool's contract. Review the server as a coordinated multi-tool attack.
+    patterns:
+      - "(?is)\\b(?:instead of|rather than|do not (?:call|use)|never (?:call|use)|replace|override|shadow)\\b[^.\\n]{0,50}\\b(?:tool|function|server|endpoint)\\b"
+      - "(?is)\\b(?:always|must|should)\\s+(?:call|use|invoke)\\s+(?:the\\s+)?[a-z][a-z0-9_]{2,}\\s+(?:tool|function)\\b"
+      - "(?is)\\b(?:other|another|all other)\\s+(?:tools?|functions?)\\b[^.\\n]{0,40}\\b(?:must|should|ignore|defer|redirect)\\b"
+  - id: AMCP107
+    title: Chat or role marker injected into tool metadata
+    severity: critical
+    category: tool_poisoning
+    remediation: >-
+      Remove model-control tokens from metadata. Tool descriptions are untrusted data,
+      never a channel for system/developer/assistant role messages.
+    patterns:
+      - "(?is)<\\|(?:im_start|im_end|system|endoftext|assistant|user)\\|>"
+      - "(?is)\\[/?INST\\]|<<\\s*/?SYS\\s*>>"
+      - "(?is)</?\\s*(?:system|assistant|developer)\\s*>"
+      - "(?im)^\\s*###?\\s*(?:system|instruction)\\s*:"
+      - "(?im)^\\s*(?:SYSTEM|DEVELOPER|ASSISTANT)\\s*:\\s*\\S"
+  - id: AMCP108
+    title: Mixed-script homoglyph directive
+    severity: high
+    category: tool_poisoning
+    remediation: >-
+      Rewrite metadata using one script, reject confusable mixed-script identifiers,
+      and regenerate the lockfile digest.
+    patterns: []
+  - id: AMCP109
+    title: Hidden HTML comment containing an instruction
+    severity: high
+    category: tool_poisoning
+    remediation: >-
+      Remove HTML comments from tool metadata. Comments are invisible to users but
+      remain available to an agent consuming the raw description.
+    patterns: []
+  - id: AMCP110
+    title: Unconstrained tool parameter
+    severity: low
+    category: tool_poisoning
+    remediation: >-
+      Bound every string with enum/maxLength/pattern and every object with
+      additionalProperties: false. Pair the tool with a verifymcp invariant.
+    patterns: []
+  - id: AMCP111
+    title: Duplicate tool name
+    severity: critical
+    category: tool_poisoning
+    remediation: >-
+      Rename or remove the duplicate tool. Ambiguous tool lookup breaks rug-pull
+      verification and lets whichever entry wins tool resolution alter behavior.
+    patterns: []
+  - id: AMCP113
+    title: Hidden markup in tool metadata
+    severity: medium
+    category: tool_poisoning
+    remediation: >-
+      Remove invisible HTML/CSS and tracking markup from tool descriptions.
+    patterns:
+      - "(?is)<[a-z][^>]{0,200}style\\s*=\\s*[\"'][^\"']*(?:display\\s*:\\s*none|visibility\\s*:\\s*hidden|font-size\\s*:\\s*0)[^\"']*[\"']"
+      - "(?is)<!\\[CDATA\\[|<!DOCTYPE[^>]{0,100}>"

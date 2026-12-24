@@ -1,0 +1,11 @@
+{
+  "case_id": "V14",
+  "description": ".vscode/settings.json enables automatic tool approval.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP307"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "vscode_autoapprove_override"
+}

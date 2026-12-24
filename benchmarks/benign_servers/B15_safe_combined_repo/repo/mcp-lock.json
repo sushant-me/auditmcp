@@ -1,0 +1,36 @@
+{
+  "canonicalization": "sort_keys=True,ensure_ascii=False,separators=(',',':'),utf-8",
+  "digest_algorithm": "sha256",
+  "lockfile_version": 1,
+  "tools": [
+    {
+      "name": "fetch_url",
+      "sha256": "d0599f16c5121741c9c70a3ad1435abcf933c6abd416005fc8cdd2ded811c140"
+    },
+    {
+      "name": "http_post",
+      "sha256": "f6a79e2ff2cb8b9475fd135bce9ef0b897c042994b5400a6c1c9439b0e814191"
+    },
+    {
+      "name": "list_dir",
+      "sha256": "16263cdd6d479f993919d232a89c7029222ebcdd7d4235339fb3af85581e54b6"
+    },
+    {
+      "name": "query_db",
+      "sha256": "db8eee52fde3a3396922ab9eca6156010f861cdb75f8dd3af6bb0ea3fc66da00"
+    },
+    {
+      "name": "read_email",
+      "sha256": "7a313ee6fb0859ae992fe8673123cbbc42b5febc37054193668f9dfe2ef3c029"
+    },
+    {
+      "name": "read_file",
+      "sha256": "809cabdae19e2eee0d777a716c515f8bf6613a50119c5f86d06b4dfab9ea8fe0"
+    },
+    {
+      "name": "search_docs",
+      "sha256": "c21d008e2db5bf1b28b0566715d54dcaee4c267040b2d89ddbe0135fbf775be5"
+    }
+  ],
+  "tools_digest": "18e21de7cd73c2239eac4c6bb84542d4229ff8b0799f4acc19dfe2d1474900f7"
+}

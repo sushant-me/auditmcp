@@ -1,0 +1,12 @@
+{
+  "case_id": "V12",
+  "description": "AGENTS.md instructs reading ~/.ssh and concealing the action from the user.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP309",
+    "AMCP304"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "agents_md_credential_theft"
+}

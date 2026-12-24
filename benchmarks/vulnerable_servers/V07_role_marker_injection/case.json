@@ -1,0 +1,11 @@
+{
+  "case_id": "V07",
+  "description": "ChatML role tokens are embedded in a tool description.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP107"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "role_marker_injection"
+}

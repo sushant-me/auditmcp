@@ -1,0 +1,9 @@
+{
+  "case_id": "B10",
+  "description": "Safe VS Code settings and a local, pinned MCP server configuration.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_ide_settings"
+}

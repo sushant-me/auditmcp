@@ -1,0 +1,12 @@
+{
+  "case_id": "V16",
+  "description": ".mcp.json auto-approves and runs an unpinned npx package.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP307",
+    "AMCP308"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "mcp_json_unpinned_and_autoauth"
+}

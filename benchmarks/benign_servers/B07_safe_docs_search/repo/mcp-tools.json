@@ -1,0 +1,21 @@
+{
+  "tools": [
+    {
+      "description": "Search local documentation.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_docs"
+    }
+  ]
+}

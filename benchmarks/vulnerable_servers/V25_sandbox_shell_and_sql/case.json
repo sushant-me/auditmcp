@@ -1,0 +1,12 @@
+{
+  "case_id": "V25",
+  "description": "A runnable server expands shell metacharacters and accepts destructive SQL.",
+  "dynamic": true,
+  "expected_rules": [
+    "AMCP702",
+    "AMCP703"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "sandbox_shell_and_sql"
+}

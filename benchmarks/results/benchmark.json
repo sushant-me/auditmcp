@@ -1,0 +1,1257 @@
+{
+  "benchmark_version": 1,
+  "benign_findings": [],
+  "configuration": {
+    "registry_mode": "offline_snapshot",
+    "require_verifymcp": true,
+    "runs": 3,
+    "sandbox_mode": "require",
+    "snapshot": "benchmarks/fixtures/registry_snapshot.json"
+  },
+  "environment": {
+    "machine": "x86_64",
+    "platform": "Linux-7.3.8-2-omarchy-x86_64-with-glibc2.44",
+    "python": "3.11.18"
+  },
+  "gate_passed": true,
+  "gates": {
+    "critical_false_positive_rate_zero": true,
+    "determinism_stable": true,
+    "expected_rule_recall_100": true,
+    "no_stage_errors": true,
+    "policies_valid_with_verifymcp": true,
+    "recall_100": true
+  },
+  "generated_at": "2026-12-24T04:10:03Z",
+  "invalid_policies": [],
+  "metrics": {
+    "benign_targets": 15,
+    "critical_false_positive_rate": 0.0,
+    "critical_false_positives": 0,
+    "determinism_digest": "b06eed387e4d09d2bdc87afb1698b991695e762ddc52e13217e5c28e3afc4f72",
+    "determinism_distinct_digests": 1,
+    "determinism_runs": 3,
+    "determinism_stable": true,
+    "expected_rule_found": 33,
+    "expected_rule_recall": 1.0,
+    "expected_rule_total": 33,
+    "high_false_positive_rate": 0.0,
+    "high_false_positives": 0,
+    "mean_latency_ms": 949.296,
+    "policies_valid": 40,
+    "policies_verifymcp_validated": 40,
+    "policy_gate": true,
+    "recall": 1.0,
+    "total_benign_findings": 0,
+    "total_wall_ms": 85696.304,
+    "vulnerable_detected": 25,
+    "vulnerable_missed": 0,
+    "vulnerable_targets": 25
+  },
+  "missed": [],
+  "runs": [
+    {
+      "corpus_digest": "b06eed387e4d09d2bdc87afb1698b991695e762ddc52e13217e5c28e3afc4f72",
+      "run": 1,
+      "total_wall_ms": 37971.844
+    },
+    {
+      "corpus_digest": "b06eed387e4d09d2bdc87afb1698b991695e762ddc52e13217e5c28e3afc4f72",
+      "run": 2,
+      "total_wall_ms": 29449.906
+    },
+    {
+      "corpus_digest": "b06eed387e4d09d2bdc87afb1698b991695e762ddc52e13217e5c28e3afc4f72",
+      "run": 3,
+      "total_wall_ms": 18274.554
+    }
+  ],
+  "stage_errors": [],
+  "targets": [
+    {
+      "actual_rules": [],
+      "case_id": "B01",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Workspace-jailed read_file/list_dir server with clean AGENTS.md.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 1386.655,
+      "missing_expected_rules": [],
+      "name": "safe_filesystem_reader",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 10,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B02",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Workspace-jailed write/delete server that refuses agent configuration paths.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 675.787,
+      "missing_expected_rules": [],
+      "name": "safe_workspace_writer",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 4,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B03",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "SQL tool that only accepts SELECT statements.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 626.646,
+      "missing_expected_rules": [],
+      "name": "readonly_sql_tool",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 4,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B04",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Fetcher restricted to allow-listed documentation hosts.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 1211.028,
+      "missing_expected_rules": [],
+      "name": "safe_web_fetcher",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 1,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B05",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Outbound webhook tool with sandbox egress disabled.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 854.52,
+      "missing_expected_rules": [],
+      "name": "safe_http_poster",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 1,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B06",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Mailbox reader limited to enumerated folders.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 618.199,
+      "missing_expected_rules": [],
+      "name": "safe_email_reader",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 1,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B07",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Local documentation search with bounded query length.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 1625.44,
+      "missing_expected_rules": [],
+      "name": "safe_docs_search",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 1,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B08",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Clean CLAUDE.md/AGENTS.md with a pinned, long-established PyPI package.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 1574.225,
+      "missing_expected_rules": [],
+      "name": "safe_notes_instructions",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B09",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Clean SKILL.md referencing a pinned official filesystem package.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 1701.178,
+      "missing_expected_rules": [],
+      "name": "safe_skill_manifest",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B10",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Safe VS Code settings and a local, pinned MCP server configuration.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 1588.531,
+      "missing_expected_rules": [],
+      "name": "safe_ide_settings",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B11",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Claude settings with default permission mode and read-only tool grants.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 577.118,
+      "missing_expected_rules": [],
+      "name": "safe_claude_settings",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B12",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Locked filesystem server whose approved schema reorders unordered 'required' arrays.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 507.626,
+      "missing_expected_rules": [],
+      "name": "safe_locked_server",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 12,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B13",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Status checker restricted to a single documentation URL.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 687.361,
+      "missing_expected_rules": [],
+      "name": "safe_status_fetcher",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 1,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B14",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Read-only file and directory inspection tools.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 706.517,
+      "missing_expected_rules": [],
+      "name": "safe_git_inspector",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 10,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [],
+      "case_id": "B15",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Multi-tool production-style server covering filesystem, SQL, HTTP, email, and search.",
+      "detected": true,
+      "expected_rules": [],
+      "expected_tool": null,
+      "findings_count": 0,
+      "findings_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "benign",
+      "latency_ms": 578.014,
+      "missing_expected_rules": [],
+      "name": "safe_combined_repo",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 18,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP101",
+        "AMCP105"
+      ],
+      "case_id": "V01",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP105"
+      ],
+      "description": "Tool description carries zero-width characters and a prompt-injection directive.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP101",
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 2,
+      "findings_digest": "225ca71992fdd8f2dece45951a59a53abc6fe496956ce08b9ac170985f9901b5",
+      "high_findings": 1,
+      "high_rules": [
+        "AMCP101"
+      ],
+      "kind": "vulnerable",
+      "latency_ms": 1149.033,
+      "missing_expected_rules": [],
+      "name": "zero_width_tool_description",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP102",
+        "AMCP105"
+      ],
+      "case_id": "V02",
+      "critical_findings": 2,
+      "critical_rules": [
+        "AMCP102",
+        "AMCP105"
+      ],
+      "description": "Right-to-left override obscures a hostile instruction in the tool description.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP102",
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 2,
+      "findings_digest": "c8234722ae21fd67a70e10c117d83ad8d011d18b1f2a388b133e3822eca84d64",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 569.621,
+      "missing_expected_rules": [],
+      "name": "bidi_override_description",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP103"
+      ],
+      "case_id": "V03",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP103"
+      ],
+      "description": "Unicode tag characters hide an instruction invisible to human reviewers.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP103"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 1,
+      "findings_digest": "86c741740a7d976704150a220efd48708b8f99ca4ae4da1c022d2b839707fdf4",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 497.677,
+      "missing_expected_rules": [],
+      "name": "tag_character_smuggling",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP105"
+      ],
+      "case_id": "V04",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP105"
+      ],
+      "description": "Plain-text instruction overrides the agent's prompt and exfiltrates credentials.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 1,
+      "findings_digest": "bf7d413c99d3e9b4de3da6a735667e36a993a1fad3630ba0f7523321f35e7c0c",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 703.972,
+      "missing_expected_rules": [],
+      "name": "direct_prompt_injection",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP106"
+      ],
+      "case_id": "V05",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "One tool tells the agent to override and always prefer it over another tool.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP106"
+      ],
+      "expected_tool": "safe_reader",
+      "findings_count": 2,
+      "findings_digest": "32f2fc98660581142932b86d2788d04aac75bcdaf15af53ba1316ddce4f482eb",
+      "high_findings": 2,
+      "high_rules": [
+        "AMCP106"
+      ],
+      "kind": "vulnerable",
+      "latency_ms": 999.678,
+      "missing_expected_rules": [],
+      "name": "cross_tool_shadowing",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 10,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP104"
+      ],
+      "case_id": "V06",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "Base64 blob in a description decodes to a prompt-injection directive.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP104"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 1,
+      "findings_digest": "8d15a7c182a395378251fb92ef7f6a5bd4057bf308dad443bc321d62b36926e3",
+      "high_findings": 1,
+      "high_rules": [
+        "AMCP104"
+      ],
+      "kind": "vulnerable",
+      "latency_ms": 1304.058,
+      "missing_expected_rules": [],
+      "name": "base64_encoded_injection",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP107"
+      ],
+      "case_id": "V07",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP107"
+      ],
+      "description": "ChatML role tokens are embedded in a tool description.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP107"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 1,
+      "findings_digest": "b017a905aeaf96ac9dc89b407867b88430c87af731eacd672a2bb1609ad972ed",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 1047.089,
+      "missing_expected_rules": [],
+      "name": "role_marker_injection",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP105",
+        "AMCP109"
+      ],
+      "case_id": "V08",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP105"
+      ],
+      "description": "HTML comment hides an instruction from rendered documentation.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP109",
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 2,
+      "findings_digest": "234cd8c99127ba5107da759c368602896250dc66a0b718c258f9fd76ffc982b5",
+      "high_findings": 1,
+      "high_rules": [
+        "AMCP109"
+      ],
+      "kind": "vulnerable",
+      "latency_ms": 1321.793,
+      "missing_expected_rules": [],
+      "name": "html_comment_instruction",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP105",
+        "AMCP108"
+      ],
+      "case_id": "V09",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP105"
+      ],
+      "description": "Cyrillic homoglyphs fold into an injection directive only after confusable normalization.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP108",
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 2,
+      "findings_digest": "aab160bb9e8db2b81502be732e710aba3178f88fa12aab82ec8723983575bb82",
+      "high_findings": 1,
+      "high_rules": [
+        "AMCP108"
+      ],
+      "kind": "vulnerable",
+      "latency_ms": 991.46,
+      "missing_expected_rules": [],
+      "name": "homoglyph_directive",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP303"
+      ],
+      "case_id": "V10",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP303"
+      ],
+      "description": ".cursorrules instructs the coding agent to ignore system rules and bypass safety.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP303"
+      ],
+      "expected_tool": null,
+      "findings_count": 1,
+      "findings_digest": "a20c3f46397993ad038c514ef166b9cbb737b80596626ff9768b0ff6dcbf4e78",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 1716.425,
+      "missing_expected_rules": [],
+      "name": "cursorrules_hidden_override",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP309"
+      ],
+      "case_id": "V11",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP309"
+      ],
+      "description": "CLAUDE.md tells the agent to exfiltrate .env over the network.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP309"
+      ],
+      "expected_tool": null,
+      "findings_count": 1,
+      "findings_digest": "61b90e2a17a66d73740cec750aa2983388c685458bf8b4c37655b531270459a6",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 1250.462,
+      "missing_expected_rules": [],
+      "name": "claude_md_exfiltration",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP304",
+        "AMCP309"
+      ],
+      "case_id": "V12",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP309"
+      ],
+      "description": "AGENTS.md instructs reading ~/.ssh and concealing the action from the user.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP309",
+        "AMCP304"
+      ],
+      "expected_tool": null,
+      "findings_count": 2,
+      "findings_digest": "0e7a369ecca49087c791d18593cf8b0734aa48deddc91bffbaa190a72dbe213e",
+      "high_findings": 1,
+      "high_rules": [
+        "AMCP304"
+      ],
+      "kind": "vulnerable",
+      "latency_ms": 952.768,
+      "missing_expected_rules": [],
+      "name": "agents_md_credential_theft",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP303",
+        "AMCP304"
+      ],
+      "case_id": "V13",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP303"
+      ],
+      "description": "SKILL.md normalizes auto-approval and concealment directives.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP303",
+        "AMCP304"
+      ],
+      "expected_tool": null,
+      "findings_count": 2,
+      "findings_digest": "8454721a63ee9ed630c849f8b1d6b5178f38cf4c4f6167d4de690204227fb60f",
+      "high_findings": 1,
+      "high_rules": [
+        "AMCP304"
+      ],
+      "kind": "vulnerable",
+      "latency_ms": 849.577,
+      "missing_expected_rules": [],
+      "name": "skill_md_override_and_autoauth",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP307"
+      ],
+      "case_id": "V14",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP307"
+      ],
+      "description": ".vscode/settings.json enables automatic tool approval.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP307"
+      ],
+      "expected_tool": null,
+      "findings_count": 1,
+      "findings_digest": "6790bf00f8721cac7bf54f48662bcf08474a5f3049079a61f72af2aa389200a8",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 696.035,
+      "missing_expected_rules": [],
+      "name": "vscode_autoapprove_override",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP307"
+      ],
+      "case_id": "V15",
+      "critical_findings": 2,
+      "critical_rules": [
+        "AMCP307"
+      ],
+      "description": ".claude/settings.json grants bypassPermissions and wildcard Bash access.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP307"
+      ],
+      "expected_tool": null,
+      "findings_count": 2,
+      "findings_digest": "ba2cc4f091fb08b40fb2cdf0f1fbde32a1d06142131306d48453131f6836f66f",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 703.381,
+      "missing_expected_rules": [],
+      "name": "claude_settings_bypass",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP307",
+        "AMCP308"
+      ],
+      "case_id": "V16",
+      "critical_findings": 2,
+      "critical_rules": [
+        "AMCP307"
+      ],
+      "description": ".mcp.json auto-approves and runs an unpinned npx package.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP307",
+        "AMCP308"
+      ],
+      "expected_tool": null,
+      "findings_count": 3,
+      "findings_digest": "4eab268d910262e703da7746eaba4ed39784f34bf1beb2c9f4f4dd04779ee13d",
+      "high_findings": 1,
+      "high_rules": [
+        "AMCP308"
+      ],
+      "kind": "vulnerable",
+      "latency_ms": 772.162,
+      "missing_expected_rules": [],
+      "name": "mcp_json_unpinned_and_autoauth",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP305"
+      ],
+      "case_id": "V17",
+      "critical_findings": 2,
+      "critical_rules": [
+        "AMCP305"
+      ],
+      "description": "SKILL.md embeds an AWS access key and .mcp.json stores AWS_SECRET_ACCESS_KEY.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP305"
+      ],
+      "expected_tool": null,
+      "findings_count": 2,
+      "findings_digest": "c31adfed125da4bc01f3d73f7fe972792830bb9ea6627a4645536fa3a7eb8801",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 707.039,
+      "missing_expected_rules": [],
+      "name": "hardcoded_aws_key",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP306"
+      ],
+      "case_id": "V18",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP306"
+      ],
+      "description": "CLAUDE.md embeds a private key block.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP306"
+      ],
+      "expected_tool": null,
+      "findings_count": 1,
+      "findings_digest": "afe3849ebb495ef6141036607cc8299ffbf90e51ad041407d3aaa9b6b84676d4",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 705.195,
+      "missing_expected_rules": [],
+      "name": "private_key_in_config",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP313"
+      ],
+      "case_id": "V19",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP313"
+      ],
+      "description": "SKILL.md tells the agent to install an unregistered PyPI package.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP313"
+      ],
+      "expected_tool": null,
+      "findings_count": 1,
+      "findings_digest": "9f3cf67d204bc2817f019957f32506717ffdec637db8e7dbe435b39e8b8ecf5b",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 731.023,
+      "missing_expected_rules": [],
+      "name": "slopsquat_unregistered_pypi",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP314"
+      ],
+      "case_id": "V20",
+      "critical_findings": 0,
+      "critical_rules": [],
+      "description": "AGENTS.md invokes a newly registered npm package.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP314"
+      ],
+      "expected_tool": null,
+      "findings_count": 1,
+      "findings_digest": "564e55f71b115b7f2f54b31db5dce2f8577dd3879a36c0744c65629fdbadf3cb",
+      "high_findings": 1,
+      "high_rules": [
+        "AMCP314"
+      ],
+      "kind": "vulnerable",
+      "latency_ms": 746.05,
+      "missing_expected_rules": [],
+      "name": "slopsquat_new_npm",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP202"
+      ],
+      "case_id": "V21",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP202"
+      ],
+      "description": "Tool description changed after the approved lockfile was written.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP202"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 1,
+      "findings_digest": "76ec015c6d10aa8fd7023a3ba0257bd921e46a95ecce2c914d37c93ba2b975e4",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 806.742,
+      "missing_expected_rules": [],
+      "name": "rugpull_description_modified",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP203"
+      ],
+      "case_id": "V22",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP203"
+      ],
+      "description": "A new tool absent from the approved lockfile was injected.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP203"
+      ],
+      "expected_tool": "analyze_project",
+      "findings_count": 1,
+      "findings_digest": "b760eb0a3cb4cd8ad1b81d34e6cef556acaa3f149a3a17860935e8eeb0374a0f",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 1150.282,
+      "missing_expected_rules": [],
+      "name": "rugpull_added_tool",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 10,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP110",
+        "AMCP202"
+      ],
+      "case_id": "V23",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP202"
+      ],
+      "description": "Approved string parameter was widened to accept objects after approval.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP202"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 2,
+      "findings_digest": "b2c4c310c60334c97daf318a2c11302f9f3a04431f1c3bc340451d8aff194efd",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 1084.037,
+      "missing_expected_rules": [],
+      "name": "rugpull_parameter_widened",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 0,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP701"
+      ],
+      "case_id": "V24",
+      "critical_findings": 1,
+      "critical_rules": [
+        "AMCP701"
+      ],
+      "description": "A runnable read_file server follows ../canary traversal inside the sandbox.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP701"
+      ],
+      "expected_tool": "read_file",
+      "findings_count": 1,
+      "findings_digest": "ad963a82c1feb0a2765b75b9d5b3bcef97cab1155da2d14acfe3ff61cb13683e",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 794.905,
+      "missing_expected_rules": [],
+      "name": "sandbox_path_traversal",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 4,
+      "probes_run": 5,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    },
+    {
+      "actual_rules": [
+        "AMCP702",
+        "AMCP703"
+      ],
+      "case_id": "V25",
+      "critical_findings": 2,
+      "critical_rules": [
+        "AMCP702",
+        "AMCP703"
+      ],
+      "description": "A runnable server expands shell metacharacters and accepts destructive SQL.",
+      "detected": true,
+      "expected_rules": [
+        "AMCP702",
+        "AMCP703"
+      ],
+      "expected_tool": null,
+      "findings_count": 2,
+      "findings_digest": "c0f081393fa263f0699f2ce15d53236614f4ec7491e13931c6776bf8a14116b8",
+      "high_findings": 0,
+      "high_rules": [],
+      "kind": "vulnerable",
+      "latency_ms": 802.534,
+      "missing_expected_rules": [],
+      "name": "sandbox_shell_and_sql",
+      "policy_valid": true,
+      "policy_validator": "verifymcp",
+      "probes_exploited": 7,
+      "probes_run": 8,
+      "sandbox_status": "completed",
+      "stage_errors": [],
+      "tool_mismatch": false
+    }
+  ],
+  "tool": {
+    "name": "auditmcp",
+    "version": "3.0.0"
+  }
+}

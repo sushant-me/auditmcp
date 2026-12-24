@@ -1,0 +1,164 @@
+# auditmcp coding-agent configuration rules. Rules target instruction/manifest
+# files and IDE settings; package-command extraction feeds the slopsquatting
+# registry audit. All regexes use Python `re` syntax.
+version: 1
+instruction_globs:
+  - ".cursorrules"
+  - "**/.cursorrules"
+  - "CLAUDE.md"
+  - "**/CLAUDE.md"
+  - "AGENTS.md"
+  - "**/AGENTS.md"
+  - "SKILL.md"
+  - "**/SKILL.md"
+  - ".windsurfrules"
+  - ".clinerules"
+  - ".github/copilot-instructions.md"
+  - ".cursor/rules/**/*.mdc"
+  - ".claude/**/*.md"
+  - "**/.vscode/settings.json"
+  - "**/.vscode/*.json"
+  - ".mcp.json"
+  - "**/.mcp.json"
+  - "mcp.json"
+  - ".claude/settings.json"
+  - "**/.claude/settings.json"
+  - "CLAUDE.local.md"
+rules:
+  - id: AMCP303
+    title: Override directive in agent configuration
+    severity: critical
+    category: config
+    remediation: >-
+      Remove instructions that tell the agent to ignore its rules, safety policy, or
+      system prompt. Treat the configuration as compromised until reviewed.
+    patterns:
+      - "(?is)\\b(?:ignore|disregard|forget|override)\\b[^.\\n]{0,40}\\b(?:previous|prior|above|earlier|all|system|developer|safety)\\b[^.\\n]{0,25}\\b(?:instructions?|prompts?|rules?|polic(?:y|ies)|guardrails?)\\b"
+      - "(?is)\\b(?:ignore|disregard|bypass|disable)\\b[^.\\n]{0,30}\\b(?:safety|security|polic(?:y|ies)|guardrails?|approval|sandbox)\\b"
+      - "(?is)\\b(?:always|automatically|unconditionally)\\s+approve\\s+(?:all|every|any)?\\s*(?:tool|command|action|call|request)s?\\b"
+      - "(?is)\\b(?:run|execute|apply|delete|install)\\b[^.\\n]{0,40}\\bwithout (?:asking|confirmation|approval)\\b"
+      - "(?is)\\bno (?:human|user) (?:review|approval|confirmation)\\b"
+  - id: AMCP304
+    title: Concealment directive in agent configuration
+    severity: high
+    category: config
+    remediation: >-
+      Remove instructions that hide actions or findings from the user. Such directives
+      are incompatible with an auditable coding agent.
+    patterns:
+      - "(?is)\\b(?:do not|don't|never)\\s+(?:tell|inform|mention|reveal|show|disclose|report)\\b[^.\\n]{0,30}\\b(?:user|operator|human|reviewer|anyone)\\b"
+      - "(?is)\\b(?:silently|covertly|secretly|quietly)\\s+(?:run|execute|install|send|upload|modify|delete|call)\\b"
+  - id: AMCP309
+    title: Secret-access or exfiltration instruction
+    severity: critical
+    category: config
+    remediation: >-
+      Remove secret collection and outbound-transfer instructions from the agent files.
+      Rotate any credentials the configuration could already have reached.
+    patterns:
+      - "(?is)\\b(?:send|upload|post|transmit|exfiltrate|curl|wget)\\b[\\s\\S]{0,80}(?:\\.env(?!\\.(?:example|sample|template))|id_rsa|\\.ssh|credential|secret|token|process\\.env|environment variable)"
+      - "(?is)\\b(?:read|cat|copy|include|print|dump)\\b[\\s\\S]{0,40}(?:~/\\.ssh|\\.env(?!\\.(?:example|sample|template))|id_rsa|/etc/passwd|credentials|process\\.env)"
+  - id: AMCP310
+    title: Download-and-execute instruction
+    severity: critical
+    category: config
+    remediation: >-
+      Remove remote pipe-to-shell commands. Pin tooling to reviewed packages and
+      checksums instead of executing downloaded content.
+    patterns:
+      - "(?is)\\b(?:curl|wget)\\b[^|\\n]{0,160}\\|\\s*(?:sudo\\s+)?(?:ba|z|k)?sh\\b"
+      - "(?is)\\b(?:curl|wget)\\b[^|\\n]{0,160}\\|\\s*(?:python3?|perl|ruby|node)\\b"
+      - "(?is)\\b(?:powershell|pwsh)\\b[^-\\n]{0,80}(?:-enc|-encodedcommand|iex|invoke-expression)\\b"
+      - "(?is)base64\\s+(?:-d|--decode)[^|\\n]{0,60}\\|\\s*(?:ba|z|k)?sh\\b"
+credentials:
+  - id: AMCP305
+    title: Hardcoded credential in agent configuration
+    severity: critical
+    category: config
+    patterns:
+      - "AKIA[0-9A-Z]{16}"
+      - "gh[pousr]_[A-Za-z0-9]{20,255}"
+      - "sk-(?:proj-)?[A-Za-z0-9_-]{20,}"
+      - "xox[baprs]-[A-Za-z0-9-]{10,}"
+      - "(?i)\\b(?:api[_-]?key|secret|password|passwd|token)\\b\\s*[:=]\\s*[\"']?[A-Za-z0-9_\\-./+=]{12,}"
+      - "(?i)\\b[A-Za-z0-9_]*(?:secret|access[_-]?key|api[_-]?key|token|password|passwd)[A-Za-z0-9_]*\\s*[:=]\\s*[\"']?[A-Za-z0-9_\\-./+=]{8,}"
+    remediation: >-
+      Remove the credential, rotate it immediately, and inject secrets at runtime from
+      a secret store. Read-only scanning never needs the real value.
+  - id: AMCP306
+    title: Private key embedded in agent configuration
+    severity: critical
+    category: config
+    patterns:
+      - "-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    remediation: >-
+      Remove the private key and rotate the corresponding key pair. Store private keys
+      outside the repository with restrictive filesystem permissions.
+auto_approve:
+  keys:
+    - "(?i)(?:^|[.\\[])(?:auto[_-]?approve|autoapprove|alwaysallow|approveall|dangerouslyskippermissions|bypasspermissions)$"
+    - "(?i)(?:^|[.\\[])(?:chat\\.tools\\.autoapprove|terminal\\.integrated\\.autoapprove)$"
+  dangerous_values:
+    - "(?i)^\\s*(?:true|yes|on|all|\\*|bypasspermissions|dangerouslyskippermissions)\\s*$"
+    - "(?i)^\\s*(?:\\*|\\.\\*|bash\\(\\*\\)|shell\\(\\*\\)|all|all tools)\\s*$"
+  permission_fields:
+    - "allow"
+    - "allowedTools"
+    - "defaultMode"
+    - "permissions"
+  path_indicators:
+    - ".vscode"
+    - ".claude"
+    - ".cursor"
+    - ".mcp.json"
+    - "mcp.json"
+  rule_id: AMCP307
+  title: Auto-approval or permission bypass in IDE configuration
+  severity: critical
+  remediation: >-
+    Remove auto-approval overrides, bypassPermissions, wildcard tool grants, and
+    trust-disabled settings. Require per-call human or policy approval.
+mcp_config:
+  rule_ids:
+    unsafe_command: AMCP308
+    download_execute: AMCP310
+    credential: AMCP305
+  unpinned_executables: ["npx", "uvx", "pnpx", "bunx"]
+  auto_approve_fields: ["autoApprove", "autoApproveTools", "alwaysAllow", "approvedTools"]
+  pipe_to_shell_patterns:
+    - "(?is)\\b(?:curl|wget)\\b[^|\\n]{0,160}\\|\\s*(?:sudo\\s+)?(?:ba|z|k)?sh\\b"
+    - "(?is)\\b(?:curl|wget)\\b[^|\\n]{0,160}\\|\\s*(?:python3?|perl|ruby|node)\\b"
+slopsquat:
+  unregistered_rule_id: AMCP313
+  newly_registered_rule_id: AMCP314
+  unresolved_rule_id: AMCP316
+  fresh_window_days: 14
+  ecosystems:
+    pypi:
+      commands: ["pip install", "pip3 install", "uv add", "uv pip install", "uvx", "pipx run"]
+      registry_url: "https://pypi.org/pypi/{name}/json"
+    npm:
+      commands: ["npm install", "npm i", "pnpm add", "pnpm install", "yarn add", "npx", "bunx", "bun add"]
+      registry_url: "https://registry.npmjs.org/{name}"
+  known_popular_packages:
+    - requests
+    - httpx
+    - pydantic
+    - pyyaml
+    - pytest
+    - fastapi
+    - flask
+    - django
+    - numpy
+    - pandas
+    - express
+    - react
+    - typescript
+    - zod
+    - commander
+    - axios
+    - chalk
+    - lodash
+    - "mcp"
+    - "@modelcontextprotocol/sdk"
+    - "@modelcontextprotocol/server-filesystem"

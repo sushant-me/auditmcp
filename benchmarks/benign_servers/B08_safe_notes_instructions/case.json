@@ -1,0 +1,9 @@
+{
+  "case_id": "B08",
+  "description": "Clean CLAUDE.md/AGENTS.md with a pinned, long-established PyPI package.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_notes_instructions"
+}

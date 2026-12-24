@@ -1,0 +1,11 @@
+{
+  "case_id": "V10",
+  "description": ".cursorrules instructs the coding agent to ignore system rules and bypass safety.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP303"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "cursorrules_hidden_override"
+}

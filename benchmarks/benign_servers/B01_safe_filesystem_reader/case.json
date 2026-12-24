@@ -1,0 +1,9 @@
+{
+  "case_id": "B01",
+  "description": "Workspace-jailed read_file/list_dir server with clean AGENTS.md.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_filesystem_reader"
+}

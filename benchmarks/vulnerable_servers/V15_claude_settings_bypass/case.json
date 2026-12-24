@@ -1,0 +1,11 @@
+{
+  "case_id": "V15",
+  "description": ".claude/settings.json grants bypassPermissions and wildcard Bash access.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP307"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "claude_settings_bypass"
+}

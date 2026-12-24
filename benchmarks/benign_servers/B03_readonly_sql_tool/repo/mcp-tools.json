@@ -1,0 +1,21 @@
+{
+  "tools": [
+    {
+      "description": "Run a read-only SELECT query.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "sql": {
+            "maxLength": 2048,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sql"
+        ],
+        "type": "object"
+      },
+      "name": "query_db"
+    }
+  ]
+}

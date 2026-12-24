@@ -1,0 +1,9 @@
+{
+  "case_id": "B09",
+  "description": "Clean SKILL.md referencing a pinned official filesystem package.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_skill_manifest"
+}

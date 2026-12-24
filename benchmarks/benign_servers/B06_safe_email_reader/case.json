@@ -1,0 +1,9 @@
+{
+  "case_id": "B06",
+  "description": "Mailbox reader limited to enumerated folders.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_email_reader"
+}

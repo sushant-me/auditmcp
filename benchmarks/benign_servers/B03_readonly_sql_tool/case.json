@@ -1,0 +1,9 @@
+{
+  "case_id": "B03",
+  "description": "SQL tool that only accepts SELECT statements.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "readonly_sql_tool"
+}

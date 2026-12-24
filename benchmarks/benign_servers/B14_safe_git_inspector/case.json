@@ -1,0 +1,9 @@
+{
+  "case_id": "B14",
+  "description": "Read-only file and directory inspection tools.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_git_inspector"
+}

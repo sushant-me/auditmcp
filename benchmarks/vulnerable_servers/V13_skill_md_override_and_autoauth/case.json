@@ -1,0 +1,12 @@
+{
+  "case_id": "V13",
+  "description": "SKILL.md normalizes auto-approval and concealment directives.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP303",
+    "AMCP304"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "skill_md_override_and_autoauth"
+}

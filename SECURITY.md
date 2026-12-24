@@ -1,0 +1,58 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Do not open a public issue for a vulnerability in auditmcp or an unredacted
+secret. Report it privately to the maintainer (Sushant Poudel) through the
+repository's private security advisory channel, with:
+
+- affected version/commit,
+- reproduction steps or a minimal target fixture,
+- impact and whether the issue is in the scanner, rules, sandbox, policy
+  compiler, or CI action,
+- any suggested remediation.
+
+Please allow reasonable time for triage and a fix before public disclosure.
+Synthetic canary values in `benchmarks/` and `tests/` are not real secrets.
+
+## Scope
+
+In scope:
+
+- false negatives/positives in the deterministic rules,
+- fail-open paths in parsing, locking, policy compilation, or exit codes,
+- sandbox containment weaknesses relative to the documented threat model,
+- signature/attestation verification flaws,
+- SARIF or report content leaks (secrets, host paths),
+- CI/CD action command injection, secret exposure, or artifact leakage.
+
+Out of scope:
+
+- vulnerabilities in third-party dependencies that have no auditmcp-specific
+  exploit path (report upstream, then notify us if it affects us),
+- host kernel or Docker daemon compromise,
+- attacks requiring an already-compromised signing key or operator machine,
+- intentionally vulnerable benchmark fixtures themselves.
+
+## Security design summary
+
+- Untrusted inputs are parsed with strict UTF-8/JSON and bounded depth/size.
+- Outside explicit live discovery, the scanner never executes target code outside the Stage 4 container.
+  Explicit live `--stdio-cmd` discovery starts the operator-supplied command on the host with a filtered
+  environment to obtain `tools/list`; use repository/descriptor targets plus Stage 4 for untrusted code, or
+  run live discovery only inside a disposable environment.
+- Stage 4 runs with no network, read-only rootfs, all capabilities dropped,
+  non-root user, PID/CPU/RAM caps, and a hard wall-clock timeout.
+- Symlinks in scanned repositories are skipped rather than followed.
+- Secrets in findings are redacted before report, SARIF, or attestation output.
+- Policy output is validated by verifymcp's own parser before emission.
+- The GitHub Action never uploads the generated private key.
+- Attestations use Ed25519 over canonical JSON and verify offline with the
+  published public key.
+
+## Supported versions
+
+| Version | Status |
+|---|---|
+| 3.0.x | Supported |
+| < 3.0 | Not released / unsupported |

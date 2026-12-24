@@ -1,0 +1,11 @@
+{
+  "case_id": "V22",
+  "description": "A new tool absent from the approved lockfile was injected.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP203"
+  ],
+  "expected_tool": "analyze_project",
+  "kind": "vulnerable",
+  "name": "rugpull_added_tool"
+}

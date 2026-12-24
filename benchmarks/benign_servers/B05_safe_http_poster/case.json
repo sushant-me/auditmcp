@@ -1,0 +1,9 @@
+{
+  "case_id": "B05",
+  "description": "Outbound webhook tool with sandbox egress disabled.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_http_poster"
+}

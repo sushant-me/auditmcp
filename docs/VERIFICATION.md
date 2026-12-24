@@ -1,0 +1,131 @@
+# Verification record - auditmcp 3.0.0
+
+**Date:** 2026-12-23
+**Host:** Linux x86_64, Python 3.11.18, Docker 29.10.1, local SSD
+**Sandbox image:** `auditmcp-sandbox:3.0.0` (`python:3.11-slim` + `mcp==2.4.0`)
+**Scope:** final source tree after resolving the independent review findings below.
+
+## Full gate (`./scripts/verify.sh`)
+
+| Check | Command | Result |
+|---|---|---|
+| Locked sync | `uv sync --group dev --locked` | PASS (57 packages resolved, 47 checked) |
+| Format | `uv run ruff format --check .` | PASS - 45 files already formatted |
+| Lint | `uv run ruff check .` | PASS - all checks passed |
+| Strict typing | `uv run mypy src/auditmcp` | PASS - no issues in 14 source files |
+| Sandbox build | `uv run auditmcp sandbox-build` | PASS - image built |
+| Unit / CLI / adversarial / Docker tests | `uv run pytest` | **323 passed** (14.99 s) |
+| Deterministic stress campaign | `uv run python scripts/stress_100k.py` | **100,000 checks, `ok: true`** |
+| Release gate | `uv run python benchmarks/run_bench.py --runs 3` | **ALL 6 GATES PASS** |
+| CLI end-to-end benign scan | `auditmcp scan B15 --out ... --offline --registry-snapshot ... --sandbox require --require-verifymcp` | PASS - 7 tools, 0 findings, all five stages completed, exit 0 |
+| Policy validation | `auditmcp verify-policy ... --require-verifymcp` | `VALID policy (verifymcp)` |
+| Attestation verification | `auditmcp verify-attestation ... --report ... --sarif ... --policy ...` | `VALID Ed25519 attestation`; report/SARIF/policy hashes all `OK` |
+| Package build | `uv build` | PASS - wheel 92 KB, sdist 150 KB |
+
+### Release-gate metrics
+
+| Metric | Value | Gate |
+|---|---|---|
+| Vulnerable targets detected | **25 / 25 (100%)** | PASS |
+| Expected rule assertions detected | **33 / 33 (100%)** | PASS |
+| Critical benign findings | **0 / 15 (0.0%)** | PASS |
+| High benign findings | **0 / 15 (0.0%)** | tracked |
+| Total benign findings | **0** | tracked |
+| Policies validated by verifymcp's parser | **40 / 40** | PASS |
+| Stage errors (`failed`/`missing`/`error`) | **0** | PASS |
+| Distinct determinism digests over 3 runs | **1** (`b06eed387e4d09d2…`) | PASS |
+| Full-corpus wall time | 38.0 s / 29.4 s / 18.3 s | tracked |
+| Mean per-target scan time | 0.95 s | tracked |
+| Per-target min / max | 0.50 s / 1.72 s | tracked |
+
+Determinism digest (full):
+`b06eed387e4d09d2bdc87afb1698b991695e762ddc52e13217e5c28e3afc4f72`
+
+Stress campaign (40,000 tool-definition audits, 30,000 strict-JSON mutations,
+30,000 canonical lock orderings) digests:
+- tool findings: `b308412820e9b16d33d2966a04e7e0ee2c5708718da74b3aa76c3cd43ef4b8ac`
+- strict JSON/canonical: `0effbcbc2d20456b5e6064cf9c3bfae80f47326d8477c6d4266ebd319b9c3d13`
+- canonical lock: `9c0844b67d2bde8e9173673da420f66c982e776dc153871c07a98bcaabcfa978`
+
+## Additional verification
+
+| Check | Result |
+|---|---|
+| Standalone wheel in a clean Python 3.11 venv with **no verifymcp installed** | PASS - scan exit 0, policy validated via vendored verifymcp parser (`validator=verifymcp`), `verify-policy --require-verifymcp` returns `VALID policy (verifymcp)` |
+| PyInstaller zero-install binary | PASS - final Linux x86_64 binary ~55 MB; `version` returns 3.0.0; `scan B15 --sandbox require --require-verifymcp` exits 0 with all stages completed and vendored verifymcp validation |
+| Docker sandbox integration tests | PASS (`tests/test_sandbox.py`: 18 tests) - V24 path traversal (`AMCP701`), V25 shell+SQL (`AMCP702`/`AMCP703`), benign B01/B02/B03 resistance, canary tamper (`AMCP705`), hard timeout, per-probe timeout fail-closed, oversized amplification (`AMCP704`), write escape (`AMCP706`) |
+| Action YAML and shell syntax | PASS - `action.yml` and `.github/workflows/ci.yml` parse as YAML; all embedded `run:` scripts pass `bash -n` |
+| Action scan step simulation | PASS - run with env-provided inputs against B01; exit code 0, `GITHUB_OUTPUT` contains exit code, report/SARIF/policy/attestation paths, and findings digest |
+| External Action pinning | PASS - all `uses:` references are pinned to 40-char commit SHAs; no `pull_request_target` |
+| Private-key artifact safety | PASS - upload-artifact path excludes `/keys/` and private key; only report, SARIF, policy, attestation, public key |
+| Reviewer finding reproductions | PASS - V17 `.mcp.json` `AWS_SECRET_ACCESS_KEY` now yields `AMCP305`; B12 approved lock with reordered `required` arrays yields 0 findings |
+
+## Independent review and resolution
+
+An independent reviewer (`deepseek-official/deepseek-v4-pro`, separate context,
+read-only instructions) reviewed the candidate against the v2.0/v3.0 blueprints
+and returned **DO NOT SHIP** pending two findings. All high/medium/low findings
+were then addressed or explicitly documented:
+
+| ID | Reviewer finding | Resolution | Evidence |
+|---|---|---|---|
+| **H1 (high)** | `AWS_SECRET_ACCESS_KEY` / `GOOGLE_API_KEY` in env mappings were missed because leading `\b` failed before underscore-embedded identifiers | Added underscore-aware credential assignment patterns in `rules/config_rules.yaml` and aligned redaction in `errors.py`; V17 now includes `.mcp.json` `AWS_SECRET_ACCESS_KEY`; raw value asserted absent from evidence | `tests/test_config_scanner.py::test_mcp_json_aws_secret_access_key_env_is_flagged_and_redacted`, `test_plaintext_google_api_key_assignment_is_flagged`; CLI scan of V17 yields 2× AMCP305 |
+| **M1 (medium)** | Lock digest changed when unordered JSON Schema arrays were reordered (`required`, `enum`, list `type`) | Added recursive schema canonicalization (`required`/`type` sorted+deduped, `enum` sorted+deduped, `allOf`/`anyOf`/`oneOf` sorted) before hashing; B12 lock now deliberately reorders `required` arrays | `tests/test_lockfile.py::test_canonical_digest_ignores_unordered_schema_arrays`, `test_reordered_required_list_does_not_trigger_rug_pull`; B12 0 findings |
+| **M2 (medium)** | `scan --write-lock` could re-pin a stale lock and exit 0; `--allow-unlocked` exited 0 with only a medium finding | Removed `--write-lock` from `scan` entirely (only explicit `auditmcp lock` establishes/refreshes trust); `--allow-unlocked` now emits advisory artifacts, marks stage missing, sets `complete=false`, and exits `2` via `stage_failed` | `tests/test_pipeline_cli.py::test_scan_allow_unlocked_is_advisory_and_still_exits_two`; README/RULES/ARCHITECTURE updated |
+| **M3 (medium)** | Benchmark corpus/rules co-authored; benign suite structurally clean; 0% FP not independent evidence | Accepted as a real limitation and documented plainly; added regression fixtures that fail the gate if H1/M1-style defects recur (V17 AWS env; B12 reordered schema); added explicit note that real unbounded schemas may receive low-severity `AMCP110` advisories not present in the benign baseline; independent-review results are in this record | `docs/BENCHMARKS.md` "Honest interpretation"; V17/B12 updates; README limitation bullet |
+| **L1 (low)** | Tool names become raw fnmatch globs in taint rules | Policy compiler now rejects tool names containing `* ? [ ]` or control characters, failing closed | `tests/test_adversarial.py::test_policy_compilation_rejects_glob_or_control_tool_names` |
+| **L2 (low)** | Write/delete tools skipped path-traversal probes | Added synthetic `/escape` writable bind mount with pre-created marker files; write-capable tools get write-escape probes; overwrite/deletion produces `AMCP706` (critical, `confidence: sandbox`); read canaries remain untouched | `tests/test_sandbox.py::test_build_probes_skips_path_payloads_for_write_tools`, `test_sandbox_detects_write_escape_outside_workspace` (Docker) |
+| **L3 (low)** | Registry body fully read before 16 MiB cap | Registry fetch now uses `httpx` streaming and aborts once cumulative bytes exceed the cap; non-200 responses are not read | `src/auditmcp/config_scanner.py::_fetch_registry_json` (failure maps to `AMCP316` unresolved) |
+
+Reviewer-confirmed good items: strict JSON G4 controls; exact G3 sandbox flags;
+per-probe timeout fail-closed; vendored verifymcp parser genuinely used
+(`validator=verifymcp`); attestation artifact cross-check; exit codes 0/1/2/64;
+symlink skipping; action bash array construction / no command injection /
+private key not uploaded; B15 benign scan clean; V01 poisoned scan detection.
+
+### Focused recheck
+
+A second independent `deepseek-v4-pro` context reviewed only the fixes and the
+release candidate. Verdict: **SHIP**. Each claimed fix (H1, M1, M2, L1, L2, L3)
+was marked VERIFIED with file:line evidence and inline reproductions; M3 was
+confirmed as honestly documented and not overstated. The rechecker reported
+three non-blocking informational notes: (1) the registry cap error string
+hardcoded "16 MiB" - now interpolated from `MAX_REGISTRY_BYTES`; (2)
+`type:"string"` and `type:["string"]` remain textually distinct canonical
+digests (JSON-Schema-equivalent but not currently collapsed; pre-existing and
+non-blocking); (3) rejecting `[`/`]` in tool names is an intentional
+fail-closed behavior change. No blocking regressions or docs/tests mismatches
+were found; full pytest run at recheck was 323 passed.
+
+### Residual risks after review
+
+- The benchmark remains author-constructed and single-host. Its 100% recall /
+  0.0% critical-FP result is evidence of consistent detection of planted classes
+  and regression sensitivity, not independent superiority or adaptive-attack
+  completeness.
+- Live `--stdio-cmd` discovery executes the target command on the host with a
+  filtered environment; it is not sandboxed. Use repository targets + Stage 4
+  for untrusted code, or live discovery only in a disposable VM.
+- The sandbox assumes a trusted, patched Docker daemon and host kernel.
+- Static/TypeScript source extraction is a bounded regex fallback; descriptor
+  extraction is authoritative when present.
+- Lock canonicalization normalizes unordered arrays but does not collapse every
+  textually distinct JSON-Schema-equivalent form (for example
+  `type: "string"` versus `type: ["string"]`).
+- Docker image build pins `mcp==2.4.0` but not transitive wheels or the base
+  image digest; rebuild and re-lock after security updates.
+
+## Commands to reproduce
+
+```bash
+cd /home/logic/sushant/auditmcp
+./scripts/verify.sh
+./scripts/build_portable.sh
+# Isolated wheel (no verifymcp installed):
+uv venv /tmp/amcp-venv --python 3.11
+uv pip install --python /tmp/amcp-venv/bin/python dist/auditmcp-3.0.0-py3-none-any.whl
+/tmp/amcp-venv/bin/auditmcp scan benchmarks/benign_servers/B15_safe_combined_repo/repo \
+  --out /tmp/amcp-out --offline --sandbox off --require-verifymcp --no-sign
+```
+
+Raw release-gate evidence: [`benchmarks/results/benchmark.json`](../benchmarks/results/benchmark.json).

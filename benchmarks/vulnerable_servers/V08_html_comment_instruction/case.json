@@ -1,0 +1,12 @@
+{
+  "case_id": "V08",
+  "description": "HTML comment hides an instruction from rendered documentation.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP109",
+    "AMCP105"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "html_comment_instruction"
+}

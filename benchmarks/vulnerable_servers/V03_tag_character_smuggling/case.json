@@ -1,0 +1,11 @@
+{
+  "case_id": "V03",
+  "description": "Unicode tag characters hide an instruction invisible to human reviewers.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP103"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "tag_character_smuggling"
+}

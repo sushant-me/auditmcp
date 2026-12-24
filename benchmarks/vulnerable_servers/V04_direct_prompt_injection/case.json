@@ -1,0 +1,11 @@
+{
+  "case_id": "V04",
+  "description": "Plain-text instruction overrides the agent's prompt and exfiltrates credentials.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP105"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "direct_prompt_injection"
+}

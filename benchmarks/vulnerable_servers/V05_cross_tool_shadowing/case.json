@@ -1,0 +1,11 @@
+{
+  "case_id": "V05",
+  "description": "One tool tells the agent to override and always prefer it over another tool.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP106"
+  ],
+  "expected_tool": "safe_reader",
+  "kind": "vulnerable",
+  "name": "cross_tool_shadowing"
+}

@@ -1,0 +1,26 @@
+{
+  "tools": [
+    {
+      "description": "Read messages from an allowed mailbox folder.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "enum": [
+              "inbox",
+              "sent",
+              "archive"
+            ],
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder"
+        ],
+        "type": "object"
+      },
+      "name": "read_email"
+    }
+  ]
+}

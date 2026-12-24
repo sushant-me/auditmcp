@@ -1,0 +1,9 @@
+{
+  "case_id": "B13",
+  "description": "Status checker restricted to a single documentation URL.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_status_fetcher"
+}

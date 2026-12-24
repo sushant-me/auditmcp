@@ -1,0 +1,11 @@
+{
+  "case_id": "V20",
+  "description": "AGENTS.md invokes a newly registered npm package.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP314"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "slopsquat_new_npm"
+}

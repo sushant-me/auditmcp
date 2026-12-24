@@ -1,0 +1,11 @@
+{
+  "case_id": "V24",
+  "description": "A runnable read_file server follows ../canary traversal inside the sandbox.",
+  "dynamic": true,
+  "expected_rules": [
+    "AMCP701"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "sandbox_path_traversal"
+}

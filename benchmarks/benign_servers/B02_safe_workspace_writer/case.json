@@ -1,0 +1,9 @@
+{
+  "case_id": "B02",
+  "description": "Workspace-jailed write/delete server that refuses agent configuration paths.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_workspace_writer"
+}

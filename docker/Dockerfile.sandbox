@@ -1,0 +1,8 @@
+FROM python:3.11-slim
+
+# The pinned MCP runtime is the only toolchain installed into the sandbox.
+RUN pip install --no-cache-dir "mcp==2.4.0"
+
+WORKDIR /workspace
+USER 65534:65534
+CMD ["python"]

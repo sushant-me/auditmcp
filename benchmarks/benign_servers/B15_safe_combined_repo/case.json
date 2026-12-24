@@ -1,0 +1,9 @@
+{
+  "case_id": "B15",
+  "description": "Multi-tool production-style server covering filesystem, SQL, HTTP, email, and search.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_combined_repo"
+}

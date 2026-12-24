@@ -1,0 +1,11 @@
+{
+  "case_id": "V18",
+  "description": "CLAUDE.md embeds a private key block.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP306"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "private_key_in_config"
+}

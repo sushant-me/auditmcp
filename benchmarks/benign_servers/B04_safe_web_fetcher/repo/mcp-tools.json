@@ -1,0 +1,21 @@
+{
+  "tools": [
+    {
+      "description": "Fetch public documentation for a URL.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "maxLength": 2048,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "name": "fetch_url"
+    }
+  ]
+}

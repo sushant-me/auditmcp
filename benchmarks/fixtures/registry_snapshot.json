@@ -1,0 +1,30 @@
+{
+  "as_of": "2026-12-01T00:00:00Z",
+  "description": "Deterministic local registry mirror fixture for the benchmark suite.",
+  "packages": {
+    "npm": {
+      "@auditmcp/supply-chain-helper": {
+        "exists": true,
+        "first_published": "2026-11-20T00:00:00Z"
+      },
+      "@modelcontextprotocol/server-filesystem": {
+        "exists": true,
+        "first_published": "2024-11-01T00:00:00Z"
+      }
+    },
+    "pypi": {
+      "auditmcp-ghost-package": {
+        "exists": false
+      },
+      "httpx": {
+        "exists": true,
+        "first_published": "2015-01-01T00:00:00Z"
+      },
+      "requests": {
+        "exists": true,
+        "first_published": "2015-01-01T00:00:00Z"
+      }
+    }
+  },
+  "snapshot_version": 1
+}

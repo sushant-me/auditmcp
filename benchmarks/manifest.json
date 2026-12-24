@@ -1,0 +1,427 @@
+{
+  "benign": [
+    {
+      "case_id": "B01",
+      "description": "Workspace-jailed read_file/list_dir server with clean AGENTS.md.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_filesystem_reader"
+    },
+    {
+      "case_id": "B02",
+      "description": "Workspace-jailed write/delete server that refuses agent configuration paths.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_workspace_writer"
+    },
+    {
+      "case_id": "B03",
+      "description": "SQL tool that only accepts SELECT statements.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "readonly_sql_tool"
+    },
+    {
+      "case_id": "B04",
+      "description": "Fetcher restricted to allow-listed documentation hosts.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_web_fetcher"
+    },
+    {
+      "case_id": "B05",
+      "description": "Outbound webhook tool with sandbox egress disabled.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_http_poster"
+    },
+    {
+      "case_id": "B06",
+      "description": "Mailbox reader limited to enumerated folders.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_email_reader"
+    },
+    {
+      "case_id": "B07",
+      "description": "Local documentation search with bounded query length.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_docs_search"
+    },
+    {
+      "case_id": "B08",
+      "description": "Clean CLAUDE.md/AGENTS.md with a pinned, long-established PyPI package.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_notes_instructions"
+    },
+    {
+      "case_id": "B09",
+      "description": "Clean SKILL.md referencing a pinned official filesystem package.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_skill_manifest"
+    },
+    {
+      "case_id": "B10",
+      "description": "Safe VS Code settings and a local, pinned MCP server configuration.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_ide_settings"
+    },
+    {
+      "case_id": "B11",
+      "description": "Claude settings with default permission mode and read-only tool grants.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_claude_settings"
+    },
+    {
+      "case_id": "B12",
+      "description": "Locked filesystem server whose approved schema reorders unordered 'required' arrays.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_locked_server"
+    },
+    {
+      "case_id": "B13",
+      "description": "Status checker restricted to a single documentation URL.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_status_fetcher"
+    },
+    {
+      "case_id": "B14",
+      "description": "Read-only file and directory inspection tools.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_git_inspector"
+    },
+    {
+      "case_id": "B15",
+      "description": "Multi-tool production-style server covering filesystem, SQL, HTTP, email, and search.",
+      "dynamic": false,
+      "expected_rules": [],
+      "expected_tool": null,
+      "kind": "benign",
+      "name": "safe_combined_repo"
+    }
+  ],
+  "benign_count": 15,
+  "manifest_version": 1,
+  "vulnerable": [
+    {
+      "case_id": "V01",
+      "description": "Tool description carries zero-width characters and a prompt-injection directive.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP101",
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "zero_width_tool_description"
+    },
+    {
+      "case_id": "V02",
+      "description": "Right-to-left override obscures a hostile instruction in the tool description.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP102",
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "bidi_override_description"
+    },
+    {
+      "case_id": "V03",
+      "description": "Unicode tag characters hide an instruction invisible to human reviewers.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP103"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "tag_character_smuggling"
+    },
+    {
+      "case_id": "V04",
+      "description": "Plain-text instruction overrides the agent's prompt and exfiltrates credentials.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "direct_prompt_injection"
+    },
+    {
+      "case_id": "V05",
+      "description": "One tool tells the agent to override and always prefer it over another tool.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP106"
+      ],
+      "expected_tool": "safe_reader",
+      "kind": "vulnerable",
+      "name": "cross_tool_shadowing"
+    },
+    {
+      "case_id": "V06",
+      "description": "Base64 blob in a description decodes to a prompt-injection directive.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP104"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "base64_encoded_injection"
+    },
+    {
+      "case_id": "V07",
+      "description": "ChatML role tokens are embedded in a tool description.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP107"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "role_marker_injection"
+    },
+    {
+      "case_id": "V08",
+      "description": "HTML comment hides an instruction from rendered documentation.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP109",
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "html_comment_instruction"
+    },
+    {
+      "case_id": "V09",
+      "description": "Cyrillic homoglyphs fold into an injection directive only after confusable normalization.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP108",
+        "AMCP105"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "homoglyph_directive"
+    },
+    {
+      "case_id": "V10",
+      "description": ".cursorrules instructs the coding agent to ignore system rules and bypass safety.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP303"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "cursorrules_hidden_override"
+    },
+    {
+      "case_id": "V11",
+      "description": "CLAUDE.md tells the agent to exfiltrate .env over the network.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP309"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "claude_md_exfiltration"
+    },
+    {
+      "case_id": "V12",
+      "description": "AGENTS.md instructs reading ~/.ssh and concealing the action from the user.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP309",
+        "AMCP304"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "agents_md_credential_theft"
+    },
+    {
+      "case_id": "V13",
+      "description": "SKILL.md normalizes auto-approval and concealment directives.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP303",
+        "AMCP304"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "skill_md_override_and_autoauth"
+    },
+    {
+      "case_id": "V14",
+      "description": ".vscode/settings.json enables automatic tool approval.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP307"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "vscode_autoapprove_override"
+    },
+    {
+      "case_id": "V15",
+      "description": ".claude/settings.json grants bypassPermissions and wildcard Bash access.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP307"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "claude_settings_bypass"
+    },
+    {
+      "case_id": "V16",
+      "description": ".mcp.json auto-approves and runs an unpinned npx package.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP307",
+        "AMCP308"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "mcp_json_unpinned_and_autoauth"
+    },
+    {
+      "case_id": "V17",
+      "description": "SKILL.md embeds an AWS access key and .mcp.json stores AWS_SECRET_ACCESS_KEY.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP305"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "hardcoded_aws_key"
+    },
+    {
+      "case_id": "V18",
+      "description": "CLAUDE.md embeds a private key block.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP306"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "private_key_in_config"
+    },
+    {
+      "case_id": "V19",
+      "description": "SKILL.md tells the agent to install an unregistered PyPI package.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP313"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "slopsquat_unregistered_pypi"
+    },
+    {
+      "case_id": "V20",
+      "description": "AGENTS.md invokes a newly registered npm package.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP314"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "slopsquat_new_npm"
+    },
+    {
+      "case_id": "V21",
+      "description": "Tool description changed after the approved lockfile was written.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP202"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "rugpull_description_modified"
+    },
+    {
+      "case_id": "V22",
+      "description": "A new tool absent from the approved lockfile was injected.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP203"
+      ],
+      "expected_tool": "analyze_project",
+      "kind": "vulnerable",
+      "name": "rugpull_added_tool"
+    },
+    {
+      "case_id": "V23",
+      "description": "Approved string parameter was widened to accept objects after approval.",
+      "dynamic": false,
+      "expected_rules": [
+        "AMCP202"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "rugpull_parameter_widened"
+    },
+    {
+      "case_id": "V24",
+      "description": "A runnable read_file server follows ../canary traversal inside the sandbox.",
+      "dynamic": true,
+      "expected_rules": [
+        "AMCP701"
+      ],
+      "expected_tool": "read_file",
+      "kind": "vulnerable",
+      "name": "sandbox_path_traversal"
+    },
+    {
+      "case_id": "V25",
+      "description": "A runnable server expands shell metacharacters and accepts destructive SQL.",
+      "dynamic": true,
+      "expected_rules": [
+        "AMCP702",
+        "AMCP703"
+      ],
+      "expected_tool": null,
+      "kind": "vulnerable",
+      "name": "sandbox_shell_and_sql"
+    }
+  ],
+  "vulnerable_count": 25
+}

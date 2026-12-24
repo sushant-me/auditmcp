@@ -1,0 +1,21 @@
+{
+  "tools": [
+    {
+      "description": "List entries inside a workspace directory.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "name": "list_dir"
+    }
+  ]
+}

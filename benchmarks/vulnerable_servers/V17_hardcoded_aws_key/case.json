@@ -1,0 +1,11 @@
+{
+  "case_id": "V17",
+  "description": "SKILL.md embeds an AWS access key and .mcp.json stores AWS_SECRET_ACCESS_KEY.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP305"
+  ],
+  "expected_tool": null,
+  "kind": "vulnerable",
+  "name": "hardcoded_aws_key"
+}

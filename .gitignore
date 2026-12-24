@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+auditmcp-out/
+.auditmcp-report/
+
+dist-portable/
+ci-out/
+
+# Private research and walkthrough material stays outside this repository.
+paper/
+*_Project_Walkthrough.*

@@ -1,0 +1,9 @@
+{
+  "case_id": "B12",
+  "description": "Locked filesystem server whose approved schema reorders unordered 'required' arrays.",
+  "dynamic": false,
+  "expected_rules": [],
+  "expected_tool": null,
+  "kind": "benign",
+  "name": "safe_locked_server"
+}

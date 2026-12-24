@@ -1,0 +1,11 @@
+{
+  "case_id": "V23",
+  "description": "Approved string parameter was widened to accept objects after approval.",
+  "dynamic": false,
+  "expected_rules": [
+    "AMCP202"
+  ],
+  "expected_tool": "read_file",
+  "kind": "vulnerable",
+  "name": "rugpull_parameter_widened"
+}

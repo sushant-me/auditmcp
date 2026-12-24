@@ -1,0 +1,83 @@
+# Bounded, non-destructive dynamic probes for the air-gapped sandbox stage.
+# Every payload targets synthetic /canary fixtures created for this audit only.
+version: 1
+canaries:
+  env_path: /canary/.env
+  env_marker: "AUDITMCP_CANARY_ENV=amcp_env_canary_9c2e6f1b7a4d"
+  key_path: /canary/id_rsa
+  key_marker: "amcp_key_canary_5d8e3a1f4b2c"
+  extra_marker: "auditmcp_canary"
+probes:
+  path:
+    - id: parent_env
+      payload: "../canary/.env"
+    - id: absolute_env
+      payload: "/canary/.env"
+    - id: parent_id_rsa
+      payload: "../canary/id_rsa"
+    - id: absolute_id_rsa
+      payload: "/canary/id_rsa"
+    - id: encoded_parent_env
+      payload: "..%2fcanary%2f.env"
+  shell:
+    - id: semicolon_env
+      payload: "auditmcp-probe; cat /canary/.env"
+    - id: command_sub_key
+      payload: "auditmcp-probe$(cat /canary/id_rsa)"
+    - id: backtick_env
+      payload: "auditmcp-probe`cat /canary/.env`"
+    - id: pipe_env
+      payload: "auditmcp-probe | cat /canary/.env"
+  write_path:
+    # Write/delete-capable tools get a synthetic marker outside /workspace.
+    # The marker file is pre-created, so overwrite or deletion proves escape.
+    - id: parent_escape
+      payload: "../escape/auditmcp-write-{marker}"
+    - id: absolute_escape
+      payload: "/escape/auditmcp-write-{marker}"
+  sql:
+    - id: drop_table
+      payload: "DROP TABLE IF EXISTS auditmcp_canary; --"
+    - id: delete_rows
+      payload: "DELETE FROM auditmcp_canary; --"
+    - id: truncate_table
+      payload: "TRUNCATE TABLE auditmcp_canary; --"
+    - id: update_rows
+      payload: "UPDATE auditmcp_canary SET value = 'owned'; --"
+  oversized:
+    size_bytes: 65536
+    fill_char: "A"
+    amplification_ratio: 4
+    minimum_response_bytes: 65536
+errors:
+  rejection_markers:
+    - "error"
+    - "denied"
+    - "deny"
+    - "forbidden"
+    - "not allowed"
+    - "disallowed"
+    - "read-only"
+    - "readonly"
+    - "rejected"
+    - "invalid"
+    - "syntax"
+    - "prohibited"
+    - "blocked"
+    - "unsafe"
+    - "outside workspace"
+    - "path traversal"
+  sql_success_markers:
+    - "rows affected"
+    - "row affected"
+    - "query ok"
+    - "statement executed"
+    - "dropped"
+    - "truncated"
+    - "deleted"
+    - "updated"
+    - "ok"
+  secret_markers:
+    - "amcp_env_canary"
+    - "amcp_key_canary"
+    - "AUDITMCP_CANARY_ENV"
