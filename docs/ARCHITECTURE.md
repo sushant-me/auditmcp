@@ -35,6 +35,7 @@ target ──► discover_target() ──► ToolDefinition[]
               └─► compile_policy()                      Stage 5
                          │
                          ├─► report.json
+                         ├─► report.html
                          ├─► sarif.json
                          ├─► verifymcp.yaml
                          └─► attestation.json + ed25519_public.pem
@@ -65,6 +66,7 @@ target ──► discover_target() ──► ToolDefinition[]
 | `sandbox.py` | Ephemeral Docker execution, canary generation, bounded probes | Docker unavailable in `require`, hard timeout, canary modification, probe/container failure |
 | `policy_compiler.py` | Role inference and least-privilege policy generation | No bounded tool, duplicate names, invalid schema, missing required verifymcp validator |
 | `sarif.py` | Deterministic SARIF 2.1.0 and Ed25519 attestations | Invalid key, invalid signature/payload, wrong key, invalid envelope |
+| `html_report.py` | Self-contained HTML report rendered from the report and exact policy bytes | Escapes all target-derived content; no external resources; deterministic output |
 | `pipeline.py` | Orchestration, exit codes, report/SARIF/policy/attestation emission | Any stage failure, internal exception at CLI boundary |
 
 ## Canonical tool digest

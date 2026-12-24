@@ -11,8 +11,8 @@ abstract: >-
 authors:
   - family-names: Poudel
     given-names: Sushant
-version: 3.0.0
-date-released: 2026-12-23
+version: 3.1.0
+date-released: 2026-12-25
 license: MIT
 keywords:
   - Model Context Protocol

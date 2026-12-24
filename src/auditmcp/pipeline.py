@@ -27,6 +27,7 @@ from .errors import (
     severity_at_least,
     sort_findings,
 )
+from .html_report import html_report_bytes
 from .lockfile import (
     LOCKFILE_NAME,
     LockDiff,
@@ -59,6 +60,7 @@ from .schema_auditor import (
 )
 
 REPORT_FILENAME = "report.json"
+HTML_FILENAME = "report.html"
 SARIF_FILENAME = "sarif.json"
 POLICY_FILENAME = "verifymcp.yaml"
 ATTESTATION_FILENAME = "attestation.json"
@@ -112,6 +114,7 @@ class ScanOutcome:
 @dataclass(frozen=True)
 class EmitPaths:
     report: Path
+    html: Path
     sarif: Path
     policy: Path
     attestation: Path
@@ -121,6 +124,7 @@ class EmitPaths:
     def in_directory(cls, directory: Path) -> EmitPaths:
         return cls(
             report=directory / REPORT_FILENAME,
+            html=directory / HTML_FILENAME,
             sarif=directory / SARIF_FILENAME,
             policy=directory / POLICY_FILENAME,
             attestation=directory / ATTESTATION_FILENAME,
@@ -132,6 +136,7 @@ class EmitPaths:
 class EmittedArtifacts:
     paths: EmitPaths
     report_sha256: str
+    html_sha256: str
     sarif_sha256: str
     policy_sha256: str | None
     attestation_written: bool
@@ -549,6 +554,7 @@ def emit_artifacts(
 
     artifact_names: dict[str, str] = {
         "report": paths.report.name,
+        "html": paths.html.name,
         "sarif": paths.sarif.name,
     }
     if outcome.policy_yaml is not None:
@@ -564,13 +570,16 @@ def emit_artifacts(
         .encode("utf-8")
         + b"\n"
     )
+    html_bytes = html_report_bytes(report=report, policy_yaml=outcome.policy_yaml)
     sarif_bytes = outcome.sarif_text.encode("utf-8")
     policy_bytes = outcome.policy_yaml.encode("utf-8") if outcome.policy_yaml else None
     report_sha = hashlib.sha256(report_bytes).hexdigest()
+    html_sha = hashlib.sha256(html_bytes).hexdigest()
     sarif_sha = hashlib.sha256(sarif_bytes).hexdigest()
     policy_sha = hashlib.sha256(policy_bytes).hexdigest() if policy_bytes is not None else None
 
     _atomic_write(paths.report, report_bytes)
+    _atomic_write(paths.html, html_bytes)
     _atomic_write(paths.sarif, sarif_bytes)
     if policy_bytes is not None:
         _atomic_write(paths.policy, policy_bytes)
@@ -602,6 +611,7 @@ def emit_artifacts(
             "by_severity": severity_counts(outcome.findings),
             "findings_digest": outcome.findings_digest,
             "report_sha256": report_sha,
+            "html_sha256": html_sha,
             "sarif_sha256": sarif_sha,
             "policy_sha256": policy_sha,
             "policy_validator": outcome.stages.get("policy", {}).get("validator")
@@ -623,6 +633,7 @@ def emit_artifacts(
     return EmittedArtifacts(
         paths=paths,
         report_sha256=report_sha,
+        html_sha256=html_sha,
         sarif_sha256=sarif_sha,
         policy_sha256=policy_sha,
         attestation_written=attestation_written,

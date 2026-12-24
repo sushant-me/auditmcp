@@ -54,5 +54,6 @@ Out of scope:
 
 | Version | Status |
 |---|---|
-| 3.0.x | Supported |
+| 3.1.x | Supported |
+| 3.0.x | Supported until 3.2.0 |
 | < 3.0 | Not released / unsupported |

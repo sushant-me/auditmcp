@@ -31,7 +31,7 @@ def test_docker_command_is_hardened(tmp_path: Path) -> None:
         target_mount=target,
         canary_dir=canary,
         escape_dir=escape,
-        image="auditmcp-sandbox:3.0.0",
+        image="auditmcp-sandbox:3.1.0",
         server_command=("python", "/opt/target/server.py"),
         container_name="auditmcp-test",
     )
@@ -56,7 +56,7 @@ def test_docker_command_is_hardened(tmp_path: Path) -> None:
         "AUDITMCP_SANDBOX=1",
     ):
         assert required in joined, required
-    assert argv[-3:] == ["auditmcp-sandbox:3.0.0", "python", "/opt/target/server.py"]
+    assert argv[-3:] == ["auditmcp-sandbox:3.1.0", "python", "/opt/target/server.py"]
 
 
 def test_sandbox_config_validation_rejects_unsafe_values() -> None:

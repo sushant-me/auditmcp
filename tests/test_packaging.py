@@ -41,6 +41,7 @@ def test_action_never_uploads_private_key() -> None:
     assert len(upload_steps) == 1
     paths = upload_steps[0]["with"]["path"]
     assert "report.json" in paths
+    assert "report.html" in paths
     assert "attestation.json" in paths
     assert "ed25519_public.pem" in paths
     assert "private" not in paths
@@ -69,10 +70,34 @@ def test_ci_workflow_is_pinned_and_has_no_pull_request_target() -> None:
     assert "--require-verifymcp" in text
 
 
+def test_release_workflow_and_product_files_are_present() -> None:
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    data = yaml.safe_load(release)
+    assert data["permissions"]["contents"] == "write"
+    for step in data["jobs"]["release"]["steps"]:
+        uses = step.get("uses")
+        if uses:
+            assert re.search(r"@[0-9a-f]{40}\b", uses), uses
+    assert "uv build" in release
+    assert "build_portable.sh" in release
+    assert "gh release upload" in release
+    for name in (
+        "CONTRIBUTING.md",
+        "CODE_OF_CONDUCT.md",
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+        ".github/pull_request_template.md",
+        "examples/quickstart/mcp-tools.json",
+        "examples/quickstart/mcp-lock.json",
+        "examples/github-action/audit.yml",
+        "docs/assets/report-preview.png",
+    ):
+        assert (ROOT / name).is_file(), name
+
+
 def test_pyproject_packages_rules_vendor_and_dockerfile() -> None:
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert 'name = "auditmcp"' in text
-    assert 'version = "3.0.0"' in text
+    assert 'version = "3.1.0"' in text
     assert '"rules" = "auditmcp/rules"' in text
     assert '"vendor/verifymcp" = "auditmcp/_vendor/verifymcp"' in text
     assert '"docker/Dockerfile.sandbox" = "auditmcp/rules/Dockerfile.sandbox"' in text
@@ -125,6 +150,6 @@ def test_license_is_mit_and_security_policy_exists() -> None:
     assert "Permission is hereby granted" in license_text
     assert "Reporting a vulnerability" in (ROOT / "SECURITY.md").read_text(encoding="utf-8")
     cff = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
-    assert cff["version"] == "3.0.0"
+    assert cff["version"] == "3.1.0"
     assert cff["license"] == "MIT"
     assert cff["authors"][0]["family-names"] == "Poudel"

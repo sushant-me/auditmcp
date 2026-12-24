@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "auditmcp"
-version = "3.0.0"
+version = "3.1.0"
 description = "Deterministic, fail-closed pre-deployment security auditor for MCP servers and AI agent supply chains"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -25,7 +25,7 @@ classifiers = [
   "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = [
-  "cryptography>=43.0.0",
+  "cryptography>=43.1.0",
   "httpx>=0.27.0",
   "mcp>=2.4.0,<3",
   "pathspec>=0.12.0",
@@ -33,6 +33,12 @@ dependencies = [
   "pyyaml>=6.0.0",
   "z3-solver>=4.13.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sushant-me/auditmcp"
+Repository = "https://github.com/sushant-me/auditmcp"
+Issues = "https://github.com/sushant-me/auditmcp/issues"
+Changelog = "https://github.com/sushant-me/auditmcp/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -82,6 +88,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
 "benchmarks/generate_corpus.py" = ["E501"]
+"src/auditmcp/html_report.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"

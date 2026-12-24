@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full local verification gate for auditmcp v3.0.0.
+# Full local verification gate for auditmcp v3.1.0.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -41,11 +41,16 @@ uv run auditmcp scan \
 echo "==> verifymcp schema validation of the emitted policy"
 uv run auditmcp verify-policy "${tmpdir}/out/verifymcp.yaml" --require-verifymcp
 
+echo "==> HTML report smoke check"
+test -s "${tmpdir}/out/report.html"
+grep -q "auditmcp report" "${tmpdir}/out/report.html"
+
 echo "==> offline Ed25519 attestation verification"
 uv run auditmcp verify-attestation \
   "${tmpdir}/out/attestation.json" \
   --public-key "${tmpdir}/out/ed25519_public.pem" \
   --report "${tmpdir}/out/report.json" \
+  --html "${tmpdir}/out/report.html" \
   --sarif "${tmpdir}/out/sarif.json" \
   --policy "${tmpdir}/out/verifymcp.yaml"
 

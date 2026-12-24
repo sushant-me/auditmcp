@@ -1,6 +1,34 @@
 # Changelog
 
-## 3.0.0 - 2026-12-23 (Global Release)
+## 3.1.0 - 2026-12-25 (Product Release)
+
+### Added
+
+- Self-contained `report.html` artifact for every scan: verdict, searchable
+  findings with severity and confidence, evidence and remediation, stage
+  details, tool inventory, artifact links, and runtime policy preview. It loads
+  no external scripts, fonts, or styles and prints cleanly to PDF.
+- `attestation.json` now commits to `html_sha256`, and
+  `verify-attestation --html PATH` cross-checks the report against the signed
+  payload. The GitHub Action exposes `html-path` and uploads the HTML report.
+- `examples/quickstart` demo target and `examples/github-action/audit.yml`
+  consumer workflow.
+- Product documentation and community files: release workflow, Dependabot,
+  issue and pull-request templates, contribution guide, code of conduct, and
+  a README landing page with a real report preview.
+- CI now runs the 100,000-check stress campaign and checks the HTML report in
+  the end-to-end smoke step.
+
+### Verification
+
+- 329 tests pass on Python 3.11.18.
+- Release gate remains 25/25 vulnerable targets, 33/33 planted rules, 0/15
+  benign findings, 40/40 verifymcp-validated policies, and the same
+  determinism digest across three full runs (`b06eed387e4d09d2...`).
+- The HTML report hash is checked through the signed attestation and through
+  the release smoke step.
+
+## 3.0.0 - 2026-12-23 (Initial Release)
 
 ### Added
 

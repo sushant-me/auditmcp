@@ -61,6 +61,7 @@ def test_lock_verify_scan_and_attestation_roundtrip(tmp_path: Path, capsys) -> N
     assert code == 0, captured.err
     for name in (
         "report.json",
+        "report.html",
         "sarif.json",
         "verifymcp.yaml",
         "attestation.json",
@@ -97,6 +98,7 @@ def test_lock_verify_scan_and_attestation_roundtrip(tmp_path: Path, capsys) -> N
     assert (
         payload["report_sha256"] == hashlib.sha256((out / "report.json").read_bytes()).hexdigest()
     )
+    assert payload["html_sha256"] == hashlib.sha256((out / "report.html").read_bytes()).hexdigest()
     assert payload["sarif_sha256"] == hashlib.sha256((out / "sarif.json").read_bytes()).hexdigest()
     assert (
         payload["policy_sha256"]
@@ -171,6 +173,8 @@ def test_verify_attestation_cross_checks_artifacts(tmp_path: Path) -> None:
         str(out / "ed25519_public.pem"),
         "--report",
         str(out / "report.json"),
+        "--html",
+        str(out / "report.html"),
         "--sarif",
         str(out / "sarif.json"),
         "--policy",
@@ -261,7 +265,7 @@ def test_cli_input_errors_are_nonzero(tmp_path: Path) -> None:
 
 def test_cli_version(capsys) -> None:
     assert main(["version"]) == 0
-    assert "auditmcp 3.0.0" in capsys.readouterr().out
+    assert "auditmcp 3.1.0" in capsys.readouterr().out
     with pytest.raises(SystemExit) as exc:
         main(["--version"])
     assert exc.value.code == 0

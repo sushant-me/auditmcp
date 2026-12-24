@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest a rule, a workflow improvement, or an integration.
+title: "feature: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the gap or workflow issue, not only the proposed implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Project fit
+      options:
+        - label: This can be implemented without adding an LLM to the detection path.
+        - label: This does not require scanning private data or sending target content to a third party.

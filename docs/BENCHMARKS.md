@@ -25,7 +25,7 @@ cat benchmarks/results/benchmark.json
 The benchmark uses:
 
 - Python 3.11+
-- local Docker daemon with `auditmcp-sandbox:3.0.0`
+- local Docker daemon with `auditmcp-sandbox:3.1.0`
 - offline registry mode against `benchmarks/fixtures/registry_snapshot.json`
   with audit cutoff `2026-12-01T00:00:00Z`
 - fixed artifact timestamp `2026-12-01T00:00:00Z`
@@ -121,12 +121,12 @@ Recorded by `benchmarks/run_bench.py --runs 3` on 2026-12-23:
 | Policies validated by verifymcp | 40 / 40 |
 | Determinism digest | `b06eed387e4d09d2bdc87afb1698b991695e762ddc52e13217e5c28e3afc4f72` |
 | Distinct digests across 3 runs | 1 |
-| Full-corpus wall time | 38.0 s / 29.4 s / 18.3 s |
-| Mean per-target scan time | 0.95 s |
-| Per-target min / max | 0.50 s / 1.72 s |
+| Full-corpus wall time | 41.1 s / 22.2 s / 16.8 s |
+| Mean per-target scan time | 1.03 s |
+| Per-target min / max | 0.81 s / 2.61 s |
 
 Environment: Python 3.11.18, Linux x86_64, Docker 29.10.1, image
-`auditmcp-sandbox:3.0.0` (`python:3.11-slim` + `mcp==2.4.0`), local SSD.
+`auditmcp-sandbox:3.1.0` (`python:3.11-slim` + `mcp==2.4.0`), local SSD.
 Latency is hardware- and Docker-cache-dependent and is not part of the
 determinism digest.
 
@@ -147,7 +147,7 @@ completeness. In particular:
   low-severity `AMCP110` advisory, which is intentionally not a critical gate
   failure and is not represented as a benign finding here.
 
-An independent V4-Pro review of the 3.0.0 candidate identified two
+An independent V4-Pro review of the 3.1.0 candidate identified two
 high/medium gaps that are now covered by corpus regressions: AWS-style
 `AWS_SECRET_ACCESS_KEY`/`GOOGLE_API_KEY` env identifiers, and unordered
 JSON Schema arrays (`required`/`enum`/`type`/combinators) in the lock digest. V17

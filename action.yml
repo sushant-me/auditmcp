@@ -2,7 +2,7 @@ name: auditmcp Supply-Chain Scanner
 description: >-
   Deterministic, fail-closed MCP and AI-agent supply-chain scan with SARIF,
   Ed25519 attestation, and a verifymcp v2 policy gate.
-author: auditmcp Engineering
+author: Sushant Poudel
 branding:
   icon: shield
   color: purple
@@ -100,6 +100,9 @@ outputs:
   report-path:
     description: Path to the full JSON audit report
     value: ${{ steps.scan.outputs.report-path }}
+  html-path:
+    description: Path to the self-contained HTML audit report
+    value: ${{ steps.scan.outputs.html-path }}
 
 runs:
   using: composite
@@ -167,10 +170,12 @@ runs:
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
 
         report="$INPUT_OUTPUT_DIR/report.json"
+        html="$INPUT_OUTPUT_DIR/report.html"
         sarif="$INPUT_OUTPUT_DIR/sarif.json"
         policy="${INPUT_EMIT_POLICY:-$INPUT_OUTPUT_DIR/verifymcp.yaml}"
         attestation="$INPUT_OUTPUT_DIR/attestation.json"
         echo "report-path=$report" >> "$GITHUB_OUTPUT"
+        echo "html-path=$html" >> "$GITHUB_OUTPUT"
         echo "sarif-path=$sarif" >> "$GITHUB_OUTPUT"
         echo "policy-path=$policy" >> "$GITHUB_OUTPUT"
         echo "attestation-path=$attestation" >> "$GITHUB_OUTPUT"
@@ -200,6 +205,7 @@ runs:
         if-no-files-found: warn
         path: |
           ${{ inputs.output-dir }}/report.json
+          ${{ inputs.output-dir }}/report.html
           ${{ inputs.output-dir }}/sarif.json
           ${{ inputs.output-dir }}/verifymcp.yaml
           ${{ inputs.output-dir }}/attestation.json

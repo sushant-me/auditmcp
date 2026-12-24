@@ -1,0 +1,50 @@
+name: Bug report
+description: Report incorrect behavior, a false positive, or a false negative.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste real secrets. Redact tokens, keys, and private paths.
+        For a security vulnerability, follow SECURITY.md instead of opening this issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The output or behavior you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: The command, the auditmcp version, and the smallest target you can share.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: auditmcp version
+      placeholder: "3.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Stage
+      options:
+        - tool poisoning (schema)
+        - lockfile
+        - agent config / package scan
+        - sandbox
+        - policy compiler
+        - CLI / artifacts / Action
+        - documentation
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant report or error output
+      description: Redact secrets and host paths if needed.
+      render: text

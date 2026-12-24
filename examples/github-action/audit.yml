@@ -1,0 +1,37 @@
+# Example consumer workflow for auditmcp.
+# Copy this file into .github/workflows/ in the repository you want to audit.
+name: audit MCP supply chain
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  auditmcp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the target repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Audit MCP tools and agent configuration
+        uses: sushant-me/auditmcp@v3.1.0
+        with:
+          target: .
+          output-dir: auditmcp-out
+          fail-on: high
+          sandbox: auto
+          upload-sarif: true
+          upload-artifacts: true
+
+      - name: Keep the HTML report as a separate artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: auditmcp-html-report
+          path: auditmcp-out/report.html
+          if-no-files-found: ignore

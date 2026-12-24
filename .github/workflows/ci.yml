@@ -41,6 +41,9 @@ jobs:
       - name: Run unit, CLI, and Docker integration tests
         run: uv run pytest -q
 
+      - name: Run 100,000-check stress campaign
+        run: uv run python scripts/stress_100k.py
+
       - name: Run three-pass 25/15 release gate
         run: uv run python benchmarks/run_bench.py --runs 3
 
@@ -58,6 +61,8 @@ jobs:
             --no-sign \
             --timestamp 2026-12-01T00:00:00Z
           uv run auditmcp verify-policy ci-out/verifymcp.yaml --require-verifymcp
+          test -s ci-out/report.html
+          grep -q "auditmcp report" ci-out/report.html
 
       - name: Upload benchmark and audit evidence
         if: always()
@@ -69,5 +74,6 @@ jobs:
           path: |
             benchmarks/results/benchmark.json
             ci-out/report.json
+            ci-out/report.html
             ci-out/sarif.json
             ci-out/verifymcp.yaml

@@ -71,6 +71,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     scan.add_argument("--emit-policy", help="write the generated policy to this path instead")
     scan.add_argument("--report-out", help="override report JSON path")
+    scan.add_argument("--html-out", help="override HTML report path")
     scan.add_argument("--sarif-out", help="override SARIF JSON path")
     scan.add_argument("--attestation-out", help="override attestation path")
     scan.add_argument("--public-key-out", help="override published public-key path")
@@ -165,6 +166,7 @@ def _build_parser() -> argparse.ArgumentParser:
     verify_att.add_argument("attestation")
     verify_att.add_argument("--public-key", required=True)
     verify_att.add_argument("--report", help="optional report.json to cross-check")
+    verify_att.add_argument("--html", help="optional report.html to cross-check")
     verify_att.add_argument("--sarif", help="optional sarif.json to cross-check")
     verify_att.add_argument("--policy", help="optional verifymcp.yaml to cross-check")
 
@@ -238,6 +240,8 @@ def _emit_paths(args: argparse.Namespace, out_dir: Path) -> Any:
         overrides["policy"] = Path(args.emit_policy).expanduser()
     if getattr(args, "report_out", None):
         overrides["report"] = Path(args.report_out).expanduser()
+    if getattr(args, "html_out", None):
+        overrides["html"] = Path(args.html_out).expanduser()
     if getattr(args, "sarif_out", None):
         overrides["sarif"] = Path(args.sarif_out).expanduser()
     if getattr(args, "attestation_out", None):
@@ -314,6 +318,7 @@ async def _cmd_scan(args: argparse.Namespace) -> int:
                 },
                 "artifacts": {
                     "report": str(paths.report),
+                    "html": str(paths.html),
                     "sarif": str(paths.sarif),
                     "policy": str(paths.policy) if outcome.policy_yaml else None,
                     "attestation": str(paths.attestation)
@@ -342,6 +347,7 @@ async def _cmd_scan(args: argparse.Namespace) -> int:
             if len(outcome.findings) > shown:
                 print(f"  … {len(outcome.findings) - shown} more finding(s) in report.json")
             print(f"report: {paths.report}")
+            print(f"html:   {paths.html}")
             print(f"sarif:  {paths.sarif}")
             if outcome.policy_yaml:
                 print(f"policy: {paths.policy}")
@@ -416,6 +422,7 @@ def _cmd_verify_attestation(args: argparse.Namespace) -> int:
         print(f"generated_at: {payload.get('generated_at')}")
         checks = [
             ("report_sha256", args.report, "report"),
+            ("html_sha256", args.html, "html"),
             ("sarif_sha256", args.sarif, "sarif"),
             ("policy_sha256", args.policy, "policy"),
         ]
