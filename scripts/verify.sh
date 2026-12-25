@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full local verification gate for auditmcp v3.1.1.
+# Full local verification gate for auditmcp v3.1.2.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -44,6 +44,9 @@ uv run auditmcp verify-policy "${tmpdir}/out/verifymcp.yaml" --require-verifymcp
 echo "==> HTML report smoke check"
 test -s "${tmpdir}/out/report.html"
 grep -q "auditmcp report" "${tmpdir}/out/report.html"
+
+echo "==> documentation consistency check"
+uv run python scripts/check_docs_consistency.py
 
 echo "==> offline Ed25519 attestation verification"
 uv run auditmcp verify-attestation \

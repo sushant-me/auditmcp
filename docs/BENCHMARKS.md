@@ -25,7 +25,7 @@ cat benchmarks/results/benchmark.json
 The benchmark uses:
 
 - Python 3.11+
-- local Docker daemon with `auditmcp-sandbox:3.1.1`
+- local Docker daemon with `auditmcp-sandbox:3.1.2`
 - offline registry mode against `benchmarks/fixtures/registry_snapshot.json`
   with audit cutoff `2026-12-01T00:00:00Z`
 - fixed artifact timestamp `2026-12-01T00:00:00Z`
@@ -109,7 +109,8 @@ patterns. The intended result is **0 findings of any severity**.
 
 ## Latest measured results
 
-Recorded by `benchmarks/run_bench.py --runs 3` on 2026-12-23:
+Recorded by `benchmarks/run_bench.py --runs 3` on 2026-12-25 local time
+(benchmark JSON timestamp: `2026-12-25T06:14:26Z`):
 
 | Metric | Value |
 |---|---|
@@ -121,12 +122,12 @@ Recorded by `benchmarks/run_bench.py --runs 3` on 2026-12-23:
 | Policies validated by verifymcp | 40 / 40 |
 | Determinism digest | `b06eed387e4d09d2bdc87afb1698b991695e762ddc52e13217e5c28e3afc4f72` |
 | Distinct digests across 3 runs | 1 |
-| Full-corpus wall time | 33.7 s / 41.8 s / 40.9 s |
-| Mean per-target scan time | 0.84 s |
-| Per-target min / max | 0.39 s / 1.37 s |
+| Full-corpus wall time | 33.0 s / 34.5 s / 29.3 s |
+| Mean per-target scan time | 0.83 s |
+| Per-target min / max | 0.59 s / 1.57 s |
 
 Environment: Python 3.11.18, Linux x86_64, Docker 29.10.1, image
-`auditmcp-sandbox:3.1.1` (`python:3.11-slim` + `mcp==2.4.0`), local SSD.
+`auditmcp-sandbox:3.1.2` (`python:3.11-slim` + `mcp==2.4.0`), local SSD.
 Latency is hardware- and Docker-cache-dependent and is not part of the
 determinism digest.
 
@@ -147,7 +148,7 @@ completeness. In particular:
   low-severity `AMCP110` advisory, which is intentionally not a critical gate
   failure and is not represented as a benign finding here.
 
-An independent V4-Pro review of the 3.1.1 candidate identified two
+An independent V4-Pro review of the 3.1.2 candidate identified two
 high/medium gaps that are now covered by corpus regressions: AWS-style
 `AWS_SECRET_ACCESS_KEY`/`GOOGLE_API_KEY` env identifiers, and unordered
 JSON Schema arrays (`required`/`enum`/`type`/combinators) in the lock digest. V17

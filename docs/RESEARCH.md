@@ -119,7 +119,7 @@ normal path prefers a live verifymcp installation or sibling checkout.
 Latest full gate (3 runs): 25/25 vulnerable targets, 33/33 expected assertions,
 0/15 critical or high false positives, 40/40 verifymcp-validated policies, one
 unique determinism digest across 3 runs (`b06eed387e4d09d2…`). Mean scan latency
-was ~0.84 s per target; full-corpus wall time was ~34–42 s per run on one Linux
+was ~0.83 s per target; full-corpus wall time was ~29–35 s per run on one Linux
 host. Detailed tables are in [`BENCHMARKS.md`](BENCHMARKS.md) and the raw result
 in [`../benchmarks/results/benchmark.json`](../benchmarks/results/benchmark.json).
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.1.2 - 2026-12-25
+
+### Fixed
+
+- Regenerated `docs/assets/report-preview.png` from a 3.1.2 scan so the README preview badge matches the release.
+- Synchronized the benchmark date in `docs/BENCHMARKS.md` with `docs/VERIFICATION.md`.
+- Added `scripts/render_report_preview.py` and `scripts/check_docs_consistency.py`; the full gate now fails if the preview version, benchmark date, or determinism digest drifts from the release.
+
+### Verification
+
+- 330 tests pass on Python 3.11.18; the documentation consistency check is part of `./scripts/verify.sh`.
+
 ## 3.1.1 - 2026-12-25
 
 ### Fixed

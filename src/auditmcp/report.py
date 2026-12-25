@@ -45,7 +45,7 @@ def build_report(
     }
     report: dict[str, Any] = {
         "report_version": REPORT_VERSION,
-        "tool": {"name": "auditmcp", "version": "3.1.1"},
+        "tool": {"name": "auditmcp", "version": "3.1.2"},
         "target": target_label,
         "generated_at": generated_at,
         "complete": complete,
