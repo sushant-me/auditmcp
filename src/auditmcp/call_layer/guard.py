@@ -13,7 +13,6 @@ returns success for that exact tool and arguments digest.
 
 from __future__ import annotations
 
-import json
 import os
 import shlex
 import subprocess
@@ -22,7 +21,7 @@ import threading
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ..strict_json import canonical_sha256
+from ..strict_json import canonical_bytes, canonical_sha256
 from .audit_chain import AuditChain
 from .capability import mint_capability
 from .common import key_fingerprint, load_private_key
@@ -84,7 +83,11 @@ class AutoMintGuard:
             return False
         if not command:
             return False
-        env = os.environ.copy()
+        env = {
+            key: os.environ[key]
+            for key in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR")
+            if key in os.environ
+        }
         env.update(
             {
                 "AUDITMCP_TOOL": tool,
@@ -96,8 +99,8 @@ class AutoMintGuard:
         try:
             completed = subprocess.run(
                 command,
-                input=json.dumps(dict(arguments), sort_keys=True, separators=(",", ":")),
-                text=True,
+                input=canonical_bytes(dict(arguments)),
+                text=False,
                 stdout=sys.stderr,
                 stderr=sys.stderr,
                 env=env,
@@ -115,6 +118,12 @@ class AutoMintGuard:
         rule = self.policy.tool(tool)
         needs_fresh = bool(rule is not None and taint != 0 and (rule.risk >= 1 or rule.outbound))
         fresh = self._approve(tool, arguments, args_sha) if needs_fresh else False
+        taint_after = self.taint
+        if taint_after != taint:
+            # The context changed while the operator was approving. Do not
+            # convert an approval for one context into a fresh token for another.
+            taint = taint_after
+            fresh = False
         ttl = self.policy.fresh_ttl_ms if fresh else self.policy.max_token_ttl_ms
         return mint_capability(
             policy=self.policy,
@@ -129,9 +138,7 @@ class AutoMintGuard:
             arguments_sha256=args_sha,
         )
 
-    def on_tool_result(
-        self, tool: str, arguments: Mapping[str, Any], _payload: Mapping[str, Any]
-    ) -> None:
+    def _latch(self, tool: str, arguments: Mapping[str, Any]) -> None:
         rule = self.policy.tool(tool)
         bits = 0
         reasons: list[str] = []
@@ -144,6 +151,9 @@ class AutoMintGuard:
         if bits == 0:
             return
         with self._lock:
+            new_bits = bits & ~self._taint
+            if new_bits == 0:
+                return
             self._taint |= bits
             taint = self._taint
         self.audit.append(
@@ -157,3 +167,13 @@ class AutoMintGuard:
             context_taint=taint,
             policy_sha256=self.policy.sha256,
         )
+
+    def on_tool_forwarded(self, tool: str, arguments: Mapping[str, Any]) -> None:
+        """Latch taint before forwarding, so pipelined calls cannot race it."""
+
+        self._latch(tool, arguments)
+
+    def on_tool_result(
+        self, tool: str, arguments: Mapping[str, Any], _payload: Mapping[str, Any]
+    ) -> None:
+        self._latch(tool, arguments)

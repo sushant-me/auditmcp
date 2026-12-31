@@ -51,7 +51,7 @@ def main() -> int:
         "--subject",
         os.environ.get("AUDITMCP_SUBJECT", "agent"),
         "--session-id",
-        os.environ.get("AUDITMCP_SESSION_ID", "agent"),
+        os.environ.get("AUDITMCP_SESSION_ID") or f"agent-{os.getpid()}",
         "--upstream-cmd",
         str(LIVE_SERVER),
     ]

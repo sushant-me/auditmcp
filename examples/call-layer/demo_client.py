@@ -114,13 +114,14 @@ def main() -> int:
     from auditmcp.call_layer.audit_chain import verify_chain_dir
     from auditmcp.call_layer.report import write_html_report
 
-    verification = verify_chain_dir(root / "audit", root / "audit" / "call_audit_public.pem")
+    trusted_key = root / "keys" / "audit" / "ed25519_public.pem"
+    verification = verify_chain_dir(root / "audit", trusted_key)
     print(
         f"audit chain: {'VALID' if verification.valid else 'INVALID'} "
         f"({verification.count} entries)"
     )
     html_path = root / "call-evidence.html"
-    write_html_report(root / "audit", html_path)
+    write_html_report(root / "audit", html_path, verification=verification)
     print(f"evidence UI: {html_path}")
     return 0 if verification.valid and not outbox.exists() else 1
 

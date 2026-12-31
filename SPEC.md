@@ -89,7 +89,10 @@ Enforcement:
 
 ### I3: audit tamper evidence
 
-> Deleting or editing any audit entry after the fact is detectable.
+> Editing an audit entry, deleting a non-suffix entry, or truncating a suffix is
+> detectable when the verifier compares against an externally retained signed
+> head checkpoint. Without a checkpoint, a suffix truncation that restores an
+> older valid signed head is indistinguishable from a shorter valid history.
 
 Enforcement:
 
@@ -100,6 +103,12 @@ Enforcement:
 - Offline verification recomputes every hash, checks every link, checks the
   count and last hash against the signed head, and fails loudly on any
   mismatch, missing line, or trailing data.
+- Verification requires an explicit trusted public key outside the writable
+  audit directory. The `call_audit_public.pem` file written inside the audit
+  directory is a convenience copy, not a trust anchor.
+- For suffix-rollback detection, retain a copy of `head.json` outside the audit
+  directory and pass `--checkpoint PATH`. The checkpoint must match the current
+  chain count and last hash; a truncated chain or a stale checkpoint fails.
 
 ### I4: no silent bypass
 
@@ -316,8 +325,8 @@ rules with the parent rules; every rule becomes equal or stricter.
 | Rule | Value | Check |
 |---|---|---|
 | `allowed_hosts` | list of hostnames | Every `http(s)` URL found in arguments must have an exact lowercase host in the list. A URL with userinfo, a non-http(s) scheme, or an unparsable host is denied when the rule is present. |
-| `path_prefixes` | list of path strings | Every path-like argument (`path`, `file`, `filepath`, `file_path`, `filename`, `target_path`, `directory`, `dir`, `source`, `destination`, `src`, `dst`, `target`, `output`, `input`) is URL-decoded, resolved against the proxy workspace root, and must be inside at least one allowed prefix. |
-| `max_amount` | non-negative number | Any numeric argument whose key contains `amount`, `price`, `cost`, `limit`, `quantity`, or `total` must be <= the limit. |
+| `path_prefixes` | list of path strings | Every path-like argument (`path`, `file`, `filepath`, `file_path`, `filename`, `target_path`, `directory`, `dir`, `source`, `destination`, `src`, `dst`, `target`, `output`, `input`, `source_path`, `destination_path`, `dest`, `file_name`, `folder`, `upload_path`, `download_path`, `root`, `base_dir`) is URL-decoded repeatedly up to eight rounds, home-expanded when it starts with `~`, resolved against the proxy workspace root, and must be inside at least one allowed prefix for every variant. |
+| `max_amount` | non-negative number | Any numeric or numeric-string argument whose key or ancestor key contains `amount`, `price`, `cost`, `limit`, `quantity`, or `total` must be <= the limit. Non-numeric strings and non-scalar values under amount-like keys fail closed. |
 | `max_bytes` | non-negative integer | Sum of UTF-8 bytes of all string arguments must be <= the limit. |
 
 Rule strictness for attenuation:
@@ -398,7 +407,7 @@ auditmcp-call-chain-head-v1 || "\n" || canonical_json({
 })
 ```
 
-`auditmcp call-verify-chain --audit-dir DIR --public-key KEY` verifies, in
+`auditmcp call-verify-chain --audit-dir DIR --public-key KEY [--checkpoint HEAD]` verifies, in
 order: JSON validity, required fields, contiguous sequence, previous hash,
 entry hash, count, last hash, head signature, and absence of trailing
 unsupported entries. Any failure prints `INVALID` and exits nonzero.
@@ -482,14 +491,33 @@ protect against native agent tools outside MCP, and it does not protect the
 issuer key from a host process that can read it. Run the guard under a
 separate user or service when the agent host is not trusted.
 
-`call-verify-chain --html` renders the audit chain as a self-contained offline
-evidence page. It shows every allowed call, denial, taint latch, reason count,
-and the verification status without scripts or network access.
+`call-verify-chain --public-key KEY --html PATH` renders the audit chain as a
+self-contained offline evidence page. It shows every allowed call, denial, taint
+latch, reason count, and the verification status computed with the supplied
+trusted key. The page uses no scripts or network access. Add `--checkpoint PATH`
+with an externally retained signed head to detect suffix rollback.
 
 The proxy answers the 2026 `server/discover` probe itself and returns an empty
 result, after which clients negotiate the standard initialize and tools/list
 flow. OpenCode 2.6.7 uses a small byte relay (`integrations/opencode_guard_relay.py`)
 for its discovery handshake; Codex and DSH launch the guard directly.
+
+The proxy forwards only `initialize`, `ping`, `server/discover`, `tools/list`,
+`tools/call`, and the client notifications `notifications/initialized`,
+`notifications/cancelled`, and `notifications/progress`. Other client methods,
+including resources, prompts, sampling, and elicitation, are denied with
+`mcp_method_not_allowed`. On the upstream side, server-initiated requests
+(including `roots/list`, sampling, and elicitation) are denied; only
+`*_list_changed` notifications are forwarded. Progress and logging notifications
+are dropped. Paginated `tools/list` responses are rejected with
+`tools_list_pagination_unsupported`, and a behavior failure is sticky for the
+session. JSON-RPC request ids are strings or integral numbers; numeric response
+ids are normalized so `3` and `3.0` match, and duplicate in-flight ids or
+unrecognized response ids fail closed. A response that arrives after its
+pending request's deadline is rejected as a timeout. Pending requests have a
+deadline (`--timeout`); a timeout returns a JSON-RPC error, records an audit
+entry, and exits nonzero. `notifications/cancelled` drops the matching pending
+request and does not terminate the session.
 
 ## 13. Performance Targets
 

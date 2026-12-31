@@ -1,6 +1,6 @@
 # Signed Call Layer
 
-auditmcp 4.0.0 adds a runtime layer for MCP tool calls. Every `tools/call` is
+auditmcp 4.0.1 adds a runtime layer for MCP tool calls. Every `tools/call` is
 checked against a signed policy, a signed capability token, the session taint
 state, and a signed hash-chain audit log. The layer is deterministic and
 offline: no LLM, no cloud service, no hidden classifier.
@@ -15,7 +15,9 @@ DeepSeek Harness), what the UI shows, and the limits of the protection.
 `docs/assets/auditmcp-call-layer-codex-ui.mp4` is a screen recording of the
 Codex TUI on this machine, not a terminal-style replay. It shows the real
 sequence: Codex calls `audit.read_email`, the inbox content latches taint, and
-Codex's `audit.send_email` call is rejected before it reaches the tool.
+Codex's `audit.send_email` call is rejected before it reaches the tool. The
+recording and the evidence image were captured on 4.0.0; 4.0.1 is the
+security-hardened build with the same user-visible flow.
 
 The same guard is wired into OpenCode and DeepSeek Harness in
 [`integrations/`](../integrations/). The Codex recording is the shortest way to
@@ -42,7 +44,7 @@ auditmcp version
 For a pinned release:
 
 ```bash
-uv tool install git+https://github.com/sushant-me/auditmcp@v4.0.0
+uv tool install git+https://github.com/sushant-me/auditmcp@v4.0.1
 ```
 
 Python 3.11 or newer is required. The call layer uses only `cryptography` and
@@ -144,26 +146,72 @@ auditmcp call-guard \
 ```
 
 The approval command receives the tool name and arguments digest in
-`AUDITMCP_TOOL` and `AUDITMCP_ARGUMENTS_SHA256`, and the arguments on stdin.
-Exit 0 authorizes one fresh token; any other result denies. Do not use
-`true` or an unconditional script in production.
+`AUDITMCP_TOOL` and `AUDITMCP_ARGUMENTS_SHA256`. Its environment is minimal
+(`PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR` plus the `AUDITMCP_*` values), and
+its stdin is canonical UTF-8 JSON, so hashing stdin reproduces the digest. Exit
+0 authorizes one fresh token; any other result denies. The guard re-reads the
+taint state after the command returns; if taint changed during approval, it
+does not turn that approval into a fresh token. Do not use `true` or an
+unconditional script in production.
 
 ### Argument rules
 
 The signed policy can restrict path prefixes, outbound hosts, numeric amounts,
 and total argument bytes. Rules are checked on the signed policy and on any
-token constraints. Path rules URL-decode and resolve each path against the
+token constraints. Path rules repeatedly URL-decode (up to eight rounds),
+home-expand paths beginning with `~`, and resolve each variant against the
 workspace root; host rules accept only exact lowercase `http`/`https` hosts.
+
+### MCP method scope
+
+The guard is a tool-call verifier, not a general MCP gateway. It forwards only
+`initialize`, `ping`, `server/discover`, `tools/list`, and `tools/call` from the
+client. Client notifications `notifications/initialized`,
+`notifications/cancelled`, and `notifications/progress` are forwarded. Other
+client methods, including `resources/read`, `prompts/get`, `sampling/*`, and
+`elicitation/*`, are denied with `mcp_method_not_allowed` and recorded in the
+audit chain. On the upstream side, server-initiated requests (including
+`roots/list`, sampling, and elicitation) are denied; only `*_list_changed`
+notifications are forwarded. Progress and logging notifications are dropped
+because their messages can carry untrusted content. Paginated `tools/list`
+responses are rejected fail closed; a server whose tool catalog does not fit
+one page cannot use this guard until pagination is supported. If you need
+resources or prompts through the same process, add a reviewed transport or a
+separate policy layer; do not silently re-enable them.
+
+The server's `tools/list` digest is checked before the first tool call and
+rechecked on every client `tools/list`. A digest failure is sticky for the
+session, and paginated tool lists are rejected. A server that changes its tool
+set without any listing refresh is detected on the next listing or restart;
+the guard does not issue a hidden `tools/list` probe before every single call.
 
 ### Audit chain and UI
 
 Every decision, behavior check, and taint latch is appended to `calls.jsonl`.
-Each entry includes the previous hash; the head is signed with Ed25519. Verify
-offline and generate a self-contained evidence page:
+Each entry includes the previous hash; the head is signed with Ed25519. The
+public key written inside the audit directory is only a convenience copy. Use
+the trusted public key from `keys/audit/` (or another external location) for
+verification. Concurrent sessions are serialized with a file lock.
 
 ```bash
-auditmcp call-verify-chain --audit-dir "$ROOT/audit" --html "$ROOT/call-evidence.html"
+auditmcp call-verify-chain --audit-dir "$ROOT/audit" \
+  --public-key "$ROOT/keys/audit/ed25519_public.pem" \
+  --html "$ROOT/call-evidence.html"
 ```
+
+To detect suffix truncation and rollback, retain a copy of `head.json` outside
+the audit directory after each session and pass it as `--checkpoint`:
+
+```bash
+cp "$ROOT/audit/head.json" /secure/head-checkpoint.json
+auditmcp call-verify-chain --audit-dir "$ROOT/audit" \
+  --public-key "$ROOT/keys/audit/ed25519_public.pem" \
+  --checkpoint /secure/head-checkpoint.json
+```
+
+Without an external checkpoint, a signed head and matching chain suffix can
+always be replayed as a shorter valid history. Editing an entry or deleting a
+middle entry breaks the hash chain even without a checkpoint.
 
 The page shows allowed and denied calls, taint latches, reason counts, the last
 hash, and the verification status. It uses no scripts, external fonts, or
@@ -290,6 +338,7 @@ the limits below.
 | Renaming or changing a tool after approval | `tools/list` digest must match the signed policy; mismatch fails closed |
 | Forging a policy or head | Requires the issuer or audit signing key; verification fails otherwise |
 | Editing or deleting an audit entry | Hash chain, signed head, and count checks fail offline |
+| Truncating the tail and restoring an older signed head | Detected when verified with `--checkpoint` from outside the audit directory |
 | Calling a tool not in the policy | Denied as `tool_not_in_policy` |
 
 ## What is measured
@@ -306,8 +355,8 @@ companion verifymcp corpus through the real stdio proxy:
 Every attack is made from an untrusted context. The taint-disabled row keeps
 signatures, trust levels, path/host rules, and audit; 7 attacks are stopped by
 static path/host constraints and 23 are not. The full layer stops all 30. All
-50 audit chains verified; the pure verification median was 263 microseconds
-(p95 386 microseconds) in the recorded run. See
+50 audit chains verified; the pure verification median was 306 microseconds
+(p95 552 microseconds) in the 4.0.1 release run. See
 [`benchmarks/call_layer/run_eval.py`](../benchmarks/call_layer/run_eval.py).
 
 The benchmark's `allowed_hosts` intentionally includes the benchmark hosts so
@@ -330,6 +379,10 @@ policy should narrow `allowed_hosts` further.
   separate service/user or use a remote signer. Do not give the agent process
   read access to the issuer key file. A host that can read the key can mint
   tokens.
+- **Audit rollback needs an external checkpoint.** A host that can write the
+  audit directory can restore an older signed head and truncate the tail. Keep
+  `head.json` (or its count and last hash) outside that directory and verify
+  with `--checkpoint`.
 - **Fresh approval is only as good as the approval command.** The default is
   fail closed. A command that always exits 0 disables the taint gate.
 - **Semantic checks are the policy author's job.** The layer enforces graph
@@ -351,7 +404,14 @@ policy should narrow `allowed_hosts` further.
 | `docs/assets/call-layer-evidence.png` | Real offline evidence report |
 | `docs/assets/auditmcp-call-layer-codex-ui.mp4` | Real Codex TUI screen recording |
 
+## Independent review
+
+The 4.0.0 call layer received an independent in-harness security review. The
+blocking findings were fixed in 4.0.1 and the final recheck verdict was SHIP.
+The findings, fixes, and residual limits are in
+[`SECURITY_REVIEW_4.0.1.md`](SECURITY_REVIEW_4.0.1.md).
+
 ## License
 
-auditmcp 4.0.0 is licensed under Apache-2.0. See [`LICENSE`](../LICENSE) and
+auditmcp 4.0.1 is licensed under Apache-2.0. See [`LICENSE`](../LICENSE) and
 [`NOTICE`](../NOTICE).

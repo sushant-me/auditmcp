@@ -5,10 +5,12 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 ROOT="${AUDITMCP_DEMO_ROOT:-$HOME/auditmcp-demo}"
-if [ -x "$REPO/.venv/bin/auditmcp" ]; then
-  AUDITMCP="${AUDITMCP_BIN:-$REPO/.venv/bin/auditmcp}"
+if [ -n "${AUDITMCP_BIN:-}" ]; then
+  AUDITMCP_CMD=("$AUDITMCP_BIN")
+elif [ -x "$REPO/.venv/bin/auditmcp" ]; then
+  AUDITMCP_CMD=("$REPO/.venv/bin/auditmcp")
 else
-  AUDITMCP="${AUDITMCP_BIN:-uv run --project $REPO auditmcp}"
+  AUDITMCP_CMD=(uv run --project "$REPO" auditmcp)
 fi
 CATALOG="$REPO/examples/call-layer/server"
 
@@ -41,14 +43,14 @@ cat > "$ROOT/workspace/notes.md" <<'EOF'
 EOF
 
 echo "==> generating issuer and audit keys in $ROOT"
-$AUDITMCP keygen --out "$ROOT/keys/issuer" --force >/dev/null
-$AUDITMCP keygen --out "$ROOT/keys/audit" --force >/dev/null
+"${AUDITMCP_CMD[@]}" keygen --out "$ROOT/keys/issuer" --force >/dev/null
+"${AUDITMCP_CMD[@]}" keygen --out "$ROOT/keys/audit" --force >/dev/null
 
 echo "==> locking the demo server catalog"
-$AUDITMCP lock "$CATALOG" --out "$ROOT/mcp-lock.json" >/dev/null
+"${AUDITMCP_CMD[@]}" lock "$CATALOG" --out "$ROOT/mcp-lock.json" >/dev/null
 
 echo "==> signing the call policy"
-$AUDITMCP call-policy "$CATALOG" \
+"${AUDITMCP_CMD[@]}" call-policy "$CATALOG" \
   --lockfile "$ROOT/mcp-lock.json" \
   --out "$ROOT/policy.json" \
   --signing-key "$ROOT/keys/issuer/ed25519_private.pem" \

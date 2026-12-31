@@ -13,6 +13,7 @@ from typing import Any
 
 from .. import __version__
 from .audit_chain import ChainVerification, verify_chain_dir
+from .errors import AuditChainError
 
 
 def _e(value: Any) -> str:
@@ -93,11 +94,31 @@ def _row(entry: dict[str, Any]) -> str:
 
 
 def html_report_bytes(
-    audit_dir: str | Path, verification: ChainVerification | None = None
+    audit_dir: str | Path,
+    *,
+    verification: ChainVerification | None = None,
+    public_key: str | Path | None = None,
 ) -> bytes:
     root = Path(audit_dir).expanduser().resolve()
-    result = verification or verify_chain_dir(root, root / "call_audit_public.pem")
+    if verification is None:
+        if public_key is None:
+            raise AuditChainError(
+                "an explicit trusted public key or verification result is required"
+            )
+        verification = verify_chain_dir(root, public_key)
+    result = verification
     entries = _read_entries(root)
+    if len(entries) != result.count:
+        result = ChainVerification(
+            valid=False,
+            errors=(
+                *result.errors,
+                f"entries changed after verification: {len(entries)} != {result.count}",
+            ),
+            count=result.count,
+            last_hash=result.last_hash,
+            head=result.head,
+        )
     decisions = Counter(str(entry.get("decision", "")) for entry in entries)
     reasons = Counter(
         str(entry.get("reason", "")) for entry in entries if entry.get("event") == "tool_call"
@@ -237,9 +258,22 @@ tr:last-child td {{ border-bottom:0; }}
     return html_text.encode("utf-8")
 
 
-def write_html_report(audit_dir: str | Path, out: str | Path) -> ChainVerification:
-    verification = verify_chain_dir(audit_dir, Path(audit_dir) / "call_audit_public.pem")
+def write_html_report(
+    audit_dir: str | Path,
+    out: str | Path,
+    *,
+    verification: ChainVerification | None = None,
+    public_key: str | Path | None = None,
+) -> ChainVerification:
+    if verification is None:
+        if public_key is None:
+            raise AuditChainError(
+                "an explicit trusted public key or verification result is required"
+            )
+        verification = verify_chain_dir(audit_dir, public_key)
     target = Path(out).expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(html_report_bytes(audit_dir, verification))
+    target.write_bytes(
+        html_report_bytes(audit_dir, verification=verification, public_key=public_key)
+    )
     return verification

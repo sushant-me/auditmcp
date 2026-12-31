@@ -103,7 +103,9 @@ def main() -> int:
         ROOT / "docs" / "assets" / "call-layer-evidence.png",
         ROOT / "docs" / "assets" / "call-layer-evidence.html",
         ROOT / "docs" / "assets" / "auditmcp-call-layer-codex-ui.mp4",
+        ROOT / "docs" / "assets" / "social-card.png",
         ROOT / "docs" / "CALL_LAYER.md",
+        ROOT / "docs" / "SECURITY_REVIEW_4.0.1.md",
     ):
         if not asset.is_file():
             errors.append(f"{asset.relative_to(ROOT)} is missing")

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import threading
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,11 @@ from .common import (
     verify_domain,
 )
 from .errors import AuditChainError
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - non-POSIX fallback
+    fcntl = None  # type: ignore[assignment]
 
 GENESIS_HASH = "0" * 64
 CHAIN_FILENAME = "calls.jsonl"
@@ -229,18 +236,113 @@ class AuditChain:
         self.public_key_path.write_bytes(public_pem)
         self._count = 0
         self._last_hash = GENESIS_HASH
-        if self.chain_path.exists() or self.head_path.exists():
-            if not self.chain_path.is_file() or not self.head_path.is_file():
-                raise AuditChainError("audit directory must contain both calls.jsonl and head.json")
-            result = verify_chain_dir(self.directory, self.public_key)
-            if not result.valid:
-                raise AuditChainError(
-                    "existing audit chain failed verification: " + "; ".join(result.errors)
-                )
-            self._count = result.count
-            self._last_hash = result.last_hash
+        with self._file_lock():
+            self.public_key_path.write_bytes(public_pem)
+            if self.chain_path.exists() or self.head_path.exists():
+                if not self.chain_path.exists() and self.head_path.is_file():
+                    self._recover_empty_head_only()
+                if not self.chain_path.is_file() or not self.head_path.is_file():
+                    raise AuditChainError(
+                        "audit directory must contain both calls.jsonl and head.json"
+                    )
+                result = verify_chain_dir(self.directory, self.public_key)
+                if not result.valid:
+                    raise AuditChainError(
+                        "existing audit chain failed verification: " + "; ".join(result.errors)
+                    )
+                self._count = result.count
+                self._last_hash = result.last_hash
+            else:
+                self._write_head()
+
+    @contextlib.contextmanager
+    def _file_lock(self) -> Iterator[None]:
+        if fcntl is None:
+            yield
+            return
+        lock_path = self.directory / ".audit.lock"
+        with lock_path.open("a+b") as handle:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+    def _read_head_under_lock(self) -> dict[str, Any]:
+        try:
+            raw = loads_strict(self.head_path.read_bytes(), max_bytes=1024 * 1024)
+        except Exception as exc:
+            raise AuditChainError(f"invalid head snapshot: {exc}") from exc
+        if not isinstance(raw, dict) or set(raw) != HEAD_FIELDS:
+            raise AuditChainError("head snapshot fields mismatch")
+        if raw.get("version") != 1:
+            raise AuditChainError("head snapshot version is not 1")
+        count = raw.get("count")
+        last_hash = raw.get("last_hash")
+        if (
+            isinstance(count, bool)
+            or not isinstance(count, int)
+            or count < 0
+            or not isinstance(last_hash, str)
+            or len(last_hash) != 64
+        ):
+            raise AuditChainError("head snapshot count or last_hash is invalid")
+        if not verify_domain(
+            DOMAIN_AUDIT_HEAD,
+            _head_payload(raw),
+            str(raw.get("signature", "")),
+            self.public_key,
+        ):
+            raise AuditChainError("head snapshot signature is invalid")
+        return raw
+
+    def _recover_empty_head_only(self) -> None:
+        head = self._read_head_under_lock()
+        if head["count"] != 0 or head["last_hash"] != GENESIS_HASH:
+            raise AuditChainError("audit directory has a non-empty signed head but no calls.jsonl")
+        self.chain_path.touch()
+
+    def _refresh_state_under_lock(self) -> None:
+        head = self._read_head_under_lock()
+        count = int(head["count"])
+        last_hash = str(head["last_hash"])
+        if count == 0:
+            if self.chain_path.exists() and self.chain_path.stat().st_size > 0:
+                raise AuditChainError("signed head says zero entries but calls.jsonl is not empty")
+            self._count = 0
+            self._last_hash = GENESIS_HASH
+            return
+        if not self.chain_path.is_file():
+            raise AuditChainError("signed head has entries but calls.jsonl is missing")
+        lines = [line for line in self.chain_path.read_bytes().splitlines() if line.strip()]
+        if len(lines) != count:
+            raise AuditChainError(
+                f"signed head count {count} does not match {len(lines)} chain entries"
+            )
+        try:
+            last = loads_strict(lines[-1], max_bytes=1024 * 1024)
+        except Exception as exc:
+            raise AuditChainError(f"last audit entry is invalid: {exc}") from exc
+        if not isinstance(last, dict) or set(last) != ENTRY_FIELDS:
+            raise AuditChainError("last audit entry fields mismatch")
+        if last.get("seq") != count or last.get("hash") != last_hash:
+            raise AuditChainError("last audit entry does not match the signed head")
+        if last.get("hash") != _entry_hash(last):
+            raise AuditChainError("last audit entry hash mismatch")
+        if count == 1:
+            expected_prev = GENESIS_HASH
         else:
-            self._write_head()
+            try:
+                previous = loads_strict(lines[-2], max_bytes=1024 * 1024)
+            except Exception as exc:
+                raise AuditChainError(f"previous audit entry is invalid: {exc}") from exc
+            if not isinstance(previous, dict):
+                raise AuditChainError("previous audit entry is not an object")
+            expected_prev = str(previous.get("hash", ""))
+        if last.get("prev_hash") != expected_prev:
+            raise AuditChainError("last audit entry prev_hash does not match its predecessor")
+        self._count = count
+        self._last_hash = last_hash
 
     def _head_mapping(self, now: int) -> dict[str, Any]:
         payload = {
@@ -281,7 +383,8 @@ class AuditChain:
     ) -> dict[str, Any]:
         if not session_id or not event or not decision:
             raise AuditChainError("event, decision, and session_id are required")
-        with self._lock:
+        with self._lock, self._file_lock():
+            self._refresh_state_under_lock()
             seq = self._count + 1
             entry: dict[str, Any] = {
                 "version": 1,

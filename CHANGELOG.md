@@ -1,5 +1,43 @@
 # Changelog
 
+## 4.0.1 - 2026-12-31 (Security hardening)
+
+Security fixes from an independent review of the 4.0.0 call layer:
+
+- Audit evidence trust anchor: `call-verify-chain` now requires an explicit trusted
+  `--public-key`; the HTML evidence page uses the trusted verification result
+  instead of the public key stored inside the writable audit directory.
+- Taint: JSON-RPC ids are normalized so an upstream response with id `3.0` for a
+  request id `3` still latches taint; taint latches on forwarding; duplicate and
+  unknown response ids fail closed; client input is read by a queue so pipelined
+  calls cannot race the taint latch.
+- MCP scope: client methods are allowlisted to initialize, ping, discover,
+  tools/list, and tools/call; resources, prompts, sampling, elicitation, and
+  unknown methods are denied and audited. Server-initiated requests and
+  content-bearing server notifications are denied. Paginated tools/list is
+  rejected fail closed, and behavior failure is sticky.
+- Arguments: path field names are shared with the classifier and include plural
+  forms; paths are decoded up to eight rounds, home-expanded after each decode,
+  and remaining percent escapes fail closed. Amount limits parse numeric strings
+  with Decimal and fail closed on non-numeric or nested amount values.
+- Audit chain: cross-process file locking and state refresh prevent concurrent
+  writers from corrupting the chain; head-only recovery works; responses that
+  arrive after their deadline fail closed; `notifications/cancelled` drops the
+  pending request without killing the session. `--checkpoint` detects suffix
+  rollback against an externally retained signed head.
+- Approval command: minimal environment, canonical UTF-8 stdin matching the
+  advertised digest, and taint is re-read after approval.
+- OpenCode relay tracing is opt-in; adapters default to unique session ids.
+
+### Verification
+
+- 354 tests pass on Python 3.11.18; call-layer tests cover the new timeouts,
+  cancellation, pagination, ID normalization, pipelining, nested encoding,
+  nested amounts, cross-process writers, and rollback checkpoints.
+- Independent recheck closed the four blocking findings from the first review.
+- Regression: 30/30 attacks without the layer, 23/30 with taint disabled, 0/30
+  with the full layer, 20/20 benign allowed; the release gate and CI pass.
+
 ## 4.0.0 - 2026-12-31 (Signed Call Layer)
 
 ### Added

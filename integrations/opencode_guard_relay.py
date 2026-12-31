@@ -3,7 +3,8 @@
 
 OpenCode 2.6.7 probes the newer MCP discovery flow and benefits from a small
 stdio relay in front of the guard. This wrapper forwards bytes in both
-directions and keeps a trace in ``$AUDITMCP_DEMO_ROOT/mcp-io.log``.
+directions. Set ``AUDITMCP_MCP_TRACE`` to an explicit path to keep a raw trace;
+the trace can contain tool arguments and results, so it is off by default.
 """
 
 from __future__ import annotations
@@ -19,10 +20,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 ROOT = Path(os.environ.get("AUDITMCP_DEMO_ROOT", str(Path.home() / "auditmcp-demo")))
-LOG_PATH = Path(os.environ.get("AUDITMCP_MCP_TRACE", str(ROOT / "mcp-io.log")))
+_TRACE = os.environ.get("AUDITMCP_MCP_TRACE")
+LOG_PATH = Path(_TRACE) if _TRACE else None
 
 
 def _log_file():
+    if LOG_PATH is None:
+        return None
     try:
         return LOG_PATH.open("ab", buffering=0)
     except OSError:

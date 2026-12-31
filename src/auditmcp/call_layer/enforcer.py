@@ -2,40 +2,25 @@
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+from ..argfields import PATH_ARG_NAMES, URL_ARG_NAMES
 from ..strict_json import canonical_sha256
 from .capability import VerifiedToken, verify_capability
 from .errors import TokenError
 from .policy import SignedCallPolicy, ToolRule
 from .taint import SECRET
 
-PATH_ARG_KEYS = frozenset(
-    {
-        "path",
-        "file",
-        "filepath",
-        "file_path",
-        "filename",
-        "target_path",
-        "directory",
-        "dir",
-        "source",
-        "destination",
-        "src",
-        "dst",
-        "target",
-        "output",
-        "input",
-    }
-)
-URL_ARG_KEYS = frozenset({"url", "uri", "endpoint", "href", "link", "webhook", "callback"})
+PATH_ARG_KEYS = PATH_ARG_NAMES
+URL_ARG_KEYS = URL_ARG_NAMES
 AMOUNT_KEYS = ("amount", "price", "cost", "limit", "quantity", "total")
 
 
@@ -64,6 +49,20 @@ def _walk_values(value: Any, key: str | None = None) -> Iterator[tuple[str | Non
         yield key, value
 
 
+def _walk_amount_values(value: Any, amount_context: bool = False) -> Iterator[tuple[bool, Any]]:
+    if isinstance(value, Mapping):
+        for child_key, child in value.items():
+            child_context = amount_context or any(
+                token in str(child_key).lower() for token in AMOUNT_KEYS
+            )
+            yield from _walk_amount_values(child, child_context)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _walk_amount_values(item, amount_context)
+    else:
+        yield amount_context, value
+
+
 def _under_prefix(path: Path, prefixes: tuple[Path, ...]) -> bool:
     return any(path == prefix or prefix in path.parents for prefix in prefixes)
 
@@ -80,7 +79,6 @@ def check_argument_rules(
         for key, value in _walk_values(arguments):
             if not isinstance(value, str):
                 continue
-            lowered = value.lower()
             looks_url = "://" in value
             is_url_key = key is not None and key.lower() in URL_ARG_KEYS
             if not looks_url and not is_url_key:
@@ -112,7 +110,19 @@ def check_argument_rules(
                 continue
             if "\x00" in value or not value:
                 return "path_prefixes"
-            candidates = {value, unquote(value)}
+            candidates = {value}
+            decoded = value
+            for _ in range(8):
+                next_decoded = unquote(decoded)
+                if next_decoded == decoded:
+                    break
+                candidates.add(next_decoded)
+                decoded = next_decoded
+            if re.search(r"%[0-9a-fA-F]{2}", decoded):
+                return "path_prefixes"
+            for candidate_text in list(candidates):
+                if candidate_text.startswith("~"):
+                    candidates.add(str(Path(candidate_text).expanduser()))
             for candidate_text in candidates:
                 candidate = Path(candidate_text)
                 if not candidate.is_absolute():
@@ -124,12 +134,22 @@ def check_argument_rules(
                 if not _under_prefix(resolved, prefixes):
                     return "path_prefixes"
     if "max_amount" in rules:
-        maximum = rules["max_amount"]
-        for key, value in _walk_values(arguments):
-            if key is None or not isinstance(value, (int, float)) or isinstance(value, bool):
+        maximum = Decimal(str(rules["max_amount"]))
+        for amount_context, value in _walk_amount_values(arguments):
+            if not amount_context:
                 continue
-            lowered = key.lower()
-            if any(token in lowered for token in AMOUNT_KEYS) and float(value) > float(maximum):
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                numeric = Decimal(str(value))
+            elif isinstance(value, str):
+                try:
+                    numeric = Decimal(value.strip())
+                except InvalidOperation:
+                    return "max_amount"
+                if not numeric.is_finite():
+                    return "max_amount"
+            else:
+                return "max_amount"
+            if numeric > maximum:
                 return "max_amount"
     if "max_bytes" in rules:
         total = sum(

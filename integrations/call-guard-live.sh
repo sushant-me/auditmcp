@@ -6,10 +6,12 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 ROOT="${AUDITMCP_DEMO_ROOT:-$HOME/auditmcp-demo}"
-if [ -x "$REPO/.venv/bin/auditmcp" ]; then
-  AUDITMCP="${AUDITMCP_BIN:-$REPO/.venv/bin/auditmcp}"
+if [ -n "${AUDITMCP_BIN:-}" ]; then
+  AUDITMCP_CMD=("$AUDITMCP_BIN")
+elif [ -x "$REPO/.venv/bin/auditmcp" ]; then
+  AUDITMCP_CMD=("$REPO/.venv/bin/auditmcp")
 else
-  AUDITMCP="${AUDITMCP_BIN:-uv run --project $REPO auditmcp}"
+  AUDITMCP_CMD=(uv run --project "$REPO" auditmcp)
 fi
 if [ ! -f "$ROOT/policy.json" ]; then
   echo "auditmcp call-guard: run examples/call-layer/setup_live.sh first (missing $ROOT/policy.json)" >&2
@@ -25,10 +27,10 @@ ARGS=(
   --audit-key "$ROOT/keys/audit/ed25519_private.pem"
   --workspace "$ROOT"
   --subject "${AUDITMCP_SUBJECT:-agent}"
-  --session-id "${AUDITMCP_SESSION_ID:-agent}"
+  --session-id "${AUDITMCP_SESSION_ID:-agent-$$}"
   --upstream-cmd "$REPO/examples/call-layer/live_server.py"
 )
 if [ -n "${AUDITMCP_APPROVAL_COMMAND:-}" ]; then
   ARGS+=(--approval-command "$AUDITMCP_APPROVAL_COMMAND")
 fi
-exec $AUDITMCP "${ARGS[@]}"
+exec "${AUDITMCP_CMD[@]}" "${ARGS[@]}"

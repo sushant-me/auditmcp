@@ -3,31 +3,76 @@
 from __future__ import annotations
 
 import contextlib
+import math
 import os
+import queue
 import secrets
-import select
 import subprocess
 import sys
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, BinaryIO
 
 from ..lockfile import build_lock_document
 from ..schema_auditor import ToolDefinition
-from ..strict_json import canonical_bytes, canonical_sha256, dumps_canonical, loads_strict
+from ..strict_json import canonical_bytes, canonical_sha256, loads_strict
 from .audit_chain import AuditChain
 from .enforcer import CallDecision, CallEnforcer
 from .errors import AuditChainError, ProxyError
 
 MAX_MESSAGE_BYTES = 16 * 1024 * 1024
 DENIED_CODE = -32001
+UPSTREAM_ERROR_CODE = -32002
 BEHAVIOR_CODE = -32010
 PARSE_ERROR_CODE = -32700
+PROTOCOL_CODE = -32600
 CAPABILITY_META_KEY = "auditmcp/capability"
+
+ALLOWED_CLIENT_METHODS = frozenset(
+    {"initialize", "ping", "server/discover", "tools/list", "tools/call"}
+)
+ALLOWED_CLIENT_NOTIFICATIONS = frozenset(
+    {"notifications/cancelled", "notifications/initialized", "notifications/progress"}
+)
+ALLOWED_SERVER_REQUESTS: frozenset[str] = frozenset()
+ALLOWED_SERVER_NOTIFICATIONS = frozenset(
+    {
+        "notifications/prompts/list_changed",
+        "notifications/resources/list_changed",
+        "notifications/tools/list_changed",
+    }
+)
 
 TokenMinter = Callable[[str, Mapping[str, Any]], Mapping[str, Any]]
 ToolResultHook = Callable[[str, Mapping[str, Any], Mapping[str, Any]], None]
+ToolForwardHook = Callable[[str, Mapping[str, Any]], None]
+
+
+@dataclass
+class _Pending:
+    kind: str
+    method: str
+    request_id: Any
+    data: Any = None
+    deadline: float = 0.0
+
+
+def _id_key(value: Any) -> tuple[str, Any] | None:
+    """Return a stable JSON-RPC id key, accepting numeric 3 and 3.0 as equal."""
+
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        return ("num", value)
+    if isinstance(value, float):
+        if math.isfinite(value) and value.is_integer():
+            return ("num", int(value))
+        return None
+    if isinstance(value, str):
+        return ("str", value)
+    return None
 
 
 def _jsonrpc_error(
@@ -76,6 +121,7 @@ class StdioCallProxy:
         session_id: str | None = None,
         token_minter: TokenMinter | None = None,
         on_tool_result: ToolResultHook | None = None,
+        on_tool_forwarded: ToolForwardHook | None = None,
     ) -> None:
         if not upstream_command:
             raise ProxyError("upstream command is required")
@@ -86,16 +132,15 @@ class StdioCallProxy:
         self.session_id = session_id or f"session-{secrets.token_hex(8)}"
         self.token_minter = token_minter
         self.on_tool_result = on_tool_result
+        self.on_tool_forwarded = on_tool_forwarded
         self._write_upstream_lock = threading.Lock()
         self._write_client_lock = threading.Lock()
         self._pending_lock = threading.Lock()
-        self._pending: dict[str, tuple[str, Any, Any]] = {}
+        self._pending: dict[tuple[str, Any], _Pending] = {}
+        self._cancelled_ids: set[tuple[str, Any]] = set()
         self._behavior_verified = False
         self._behavior_failed = False
         self._behavior_reason = "server_behavior_unverified"
-        self._page_tools: list[Any] = []
-        self._expected_cursor: Any = None
-        self._pagination_active = False
         self._fatal = False
         self._stop = threading.Event()
         self._upstream: subprocess.Popen[bytes] | None = None
@@ -203,15 +248,145 @@ class StdioCallProxy:
             latency_us=None,
         )
 
-    def _handle_tools_list_request(self, payload: Mapping[str, Any]) -> None:
+    def _store_pending(
+        self,
+        key: tuple[str, Any],
+        *,
+        kind: str,
+        method: str,
+        request_id: Any,
+        data: Any = None,
+    ) -> bool:
+        with self._pending_lock:
+            if key in self._pending:
+                return False
+            self._pending[key] = _Pending(
+                kind=kind,
+                method=method,
+                request_id=request_id,
+                data=data,
+                deadline=time.monotonic() + max(0.05, float(self.timeout_seconds)),
+            )
+        return True
+
+    def _drop_pending(self, key: tuple[str, Any]) -> _Pending | None:
+        with self._pending_lock:
+            return self._pending.pop(key, None)
+
+    def _send_upstream_error(
+        self, request_id: Any, code: int, message: str, data: Mapping[str, Any] | None = None
+    ) -> None:
+        try:
+            self._send_upstream(canonical_bytes(_jsonrpc_error(request_id, code, message, data)))
+        except ProxyError:
+            self._fatal = True
+
+    def _deny_method(self, method: Any, request_id: Any, *, notification: bool) -> None:
+        with contextlib.suppress(ProxyError):
+            self._audit(
+                event="mcp_method",
+                decision="deny",
+                reason="mcp_method_not_allowed",
+                tool=None,
+                arguments_sha256=None,
+                context_taint=None,
+            )
+        if not notification:
+            self._send_client_error(
+                request_id,
+                -32601,
+                "MCP method is not allowed by auditmcp call guard",
+                {"reason": "mcp_method_not_allowed", "method": str(method)},
+            )
+
+    def _check_timeouts(self) -> None:
+        now = time.monotonic()
+        expired: list[_Pending] = []
+        with self._pending_lock:
+            for key, pending in list(self._pending.items()):
+                if pending.deadline and pending.deadline <= now:
+                    expired.append(pending)
+                    del self._pending[key]
+        for pending in expired:
+            self._fatal = True
+            self._stop.set()
+            if pending.kind == "tools/call":
+                tool, arguments = pending.data
+                self._audit(
+                    event="tool_call",
+                    decision="deny",
+                    reason="upstream_timeout",
+                    tool=tool,
+                    arguments_sha256=canonical_sha256(arguments),
+                    context_taint=None,
+                )
+                self._send_client_error(
+                    pending.request_id,
+                    UPSTREAM_ERROR_CODE,
+                    "auditmcp call layer timed out waiting for upstream",
+                    {"reason": "upstream_timeout", "tool": tool},
+                )
+            elif pending.kind == "tools/list":
+                self._behavior_verified = False
+                self._behavior_failed = True
+                self._behavior_reason = "tools_list_timeout"
+                self._audit(
+                    event="tools_list",
+                    decision="failed",
+                    reason="tools_list_timeout",
+                    tool=None,
+                    arguments_sha256=None,
+                    context_taint=None,
+                )
+                self._send_client_error(
+                    pending.request_id,
+                    BEHAVIOR_CODE,
+                    "auditmcp server behavior verification timed out",
+                    {"reason": "tools_list_timeout"},
+                )
+            else:
+                self._audit(
+                    event="mcp_request",
+                    decision="deny",
+                    reason="upstream_timeout",
+                    tool=None,
+                    arguments_sha256=None,
+                    context_taint=None,
+                )
+                self._send_client_error(
+                    pending.request_id,
+                    UPSTREAM_ERROR_CODE,
+                    "auditmcp call layer timed out waiting for upstream",
+                    {"reason": "upstream_timeout"},
+                )
+            break
+
+    def _handle_tools_list_request(self, payload: Mapping[str, Any]) -> bool:
         params = payload.get("params")
         cursor = None
         if isinstance(params, Mapping):
             cursor = params.get("cursor")
         request_id = payload.get("id")
-        key = dumps_canonical({"id": request_id})
-        with self._pending_lock:
-            self._pending[key] = ("tools/list", cursor, None)
+        key = _id_key(request_id)
+        if key is None:
+            self._send_client_error(
+                request_id,
+                PROTOCOL_CODE,
+                "invalid JSON-RPC request id",
+                {"reason": "invalid_request_id"},
+            )
+            return False
+        if not self._store_pending(
+            key, kind="tools/list", method="tools/list", request_id=request_id, data=cursor
+        ):
+            self._send_client_error(
+                request_id,
+                PROTOCOL_CODE,
+                "duplicate JSON-RPC request id",
+                {"reason": "duplicate_request_id"},
+            )
+            return False
+        return True
 
     def _handle_tools_list_response(self, payload: Mapping[str, Any], cursor: Any) -> None:
         request_id = payload.get("id")
@@ -242,38 +417,31 @@ class StdioCallProxy:
             return
         tools = result["tools"]
         next_cursor = result.get("nextCursor")
-        if cursor is None:
-            self._page_tools = list(tools)
-            self._pagination_active = True
-            self._expected_cursor = next_cursor
-            if next_cursor is None:
-                self._finish_behavior(request_id, tools, payload)
-            else:
-                self._behavior_verified = False
-                self._send_client(payload)
-            return
-        if not self._pagination_active or cursor != self._expected_cursor:
+        if cursor is not None or next_cursor is not None:
             self._behavior_verified = False
             self._behavior_failed = True
-            self._behavior_reason = "tools_list_cursor_mismatch"
-            self._record_behavior(decision="failed", reason="tools_list_cursor_mismatch")
+            self._behavior_reason = "tools_list_pagination_unsupported"
+            self._record_behavior(decision="failed", reason="tools_list_pagination_unsupported")
             self._send_client_error(
                 request_id,
                 BEHAVIOR_CODE,
-                "auditmcp server behavior verification failed",
-                {"reason": "tools_list_cursor_mismatch"},
+                "auditmcp does not accept paginated tools/list responses",
+                {"reason": "tools_list_pagination_unsupported"},
             )
             return
-        self._page_tools.extend(tools)
-        self._expected_cursor = next_cursor
-        if next_cursor is None:
-            self._finish_behavior(request_id, self._page_tools, payload)
-        else:
-            self._send_client(payload)
+        self._finish_behavior(request_id, tools, payload)
 
     def _finish_behavior(
         self, request_id: Any, tools: list[Any], payload: Mapping[str, Any]
     ) -> None:
+        if self._behavior_failed:
+            self._send_client_error(
+                request_id,
+                BEHAVIOR_CODE,
+                "auditmcp server behavior verification failed",
+                {"reason": self._behavior_reason},
+            )
+            return
         ok, reason, expected, actual = self._verify_behavior(tools)
         if not ok:
             self._behavior_verified = False
@@ -288,7 +456,6 @@ class StdioCallProxy:
             )
             return
         self._behavior_verified = True
-        self._behavior_failed = False
         self._behavior_reason = reason
         self._record_behavior(decision="verified", reason=reason)
         self._send_client(payload)
@@ -404,6 +571,29 @@ class StdioCallProxy:
                 arguments_sha256=args_sha,
             )
             return
+        pending_key = _id_key(request_id)
+        if pending_key is None:
+            self._deny_call(
+                request_id,
+                None,
+                reason="invalid_request_id",
+                detail="tools/call requires a string or integer JSON-RPC id",
+                tool=tool,
+                arguments_sha256=args_sha,
+            )
+            return
+        with self._pending_lock:
+            duplicate = pending_key in self._pending
+        if duplicate:
+            self._deny_call(
+                request_id,
+                None,
+                reason="duplicate_request_id",
+                detail="another in-flight request already uses this JSON-RPC id",
+                tool=tool,
+                arguments_sha256=args_sha,
+            )
+            return
         if self._behavior_failed:
             self._deny_call(
                 request_id,
@@ -486,15 +676,39 @@ class StdioCallProxy:
                 {"reason": "audit_write_failed", "policy_sha256": self.enforcer.policy.sha256},
             )
             return
+        if self.on_tool_forwarded is not None:
+            try:
+                self.on_tool_forwarded(tool, arguments)
+            except Exception as exc:
+                self._fatal = True
+                self._send_client_error(
+                    request_id,
+                    DENIED_CODE,
+                    "auditmcp call layer failed closed before forwarding",
+                    {"reason": "taint_update_failed", "detail": str(exc)},
+                )
+                return
         sanitized = self._sanitized_call(payload, params)
-        pending_key = dumps_canonical({"id": request_id})
-        with self._pending_lock:
-            self._pending[pending_key] = ("tools/call", tool, dict(arguments))
+        if not self._store_pending(
+            pending_key,
+            kind="tools/call",
+            method="tools/call",
+            request_id=request_id,
+            data=(tool, dict(arguments)),
+        ):
+            self._deny_call(
+                request_id,
+                None,
+                reason="duplicate_request_id",
+                detail="another in-flight request already uses this JSON-RPC id",
+                tool=tool,
+                arguments_sha256=args_sha,
+            )
+            return
         try:
             self._send_upstream(canonical_bytes(sanitized))
         except ProxyError:
-            with self._pending_lock:
-                self._pending.pop(pending_key, None)
+            self._drop_pending(pending_key)
             self._send_client_error(
                 request_id,
                 DENIED_CODE,
@@ -521,65 +735,283 @@ class StdioCallProxy:
             return
         method = payload.get("method")
         request_id = payload.get("id")
+        if method is None:
+            # A client response to an allowed server-initiated request.
+            if "id" in payload and ("result" in payload or "error" in payload):
+                try:
+                    self._send_upstream(line)
+                except ProxyError:
+                    self._fatal = True
+                return
+            self._send_client_error(
+                request_id,
+                PROTOCOL_CODE,
+                "JSON-RPC message must contain a method",
+                {"reason": "invalid_message"},
+            )
+            return
+        if not isinstance(method, str) or not method:
+            self._send_client_error(
+                request_id,
+                PROTOCOL_CODE,
+                "JSON-RPC method must be a non-empty string",
+                {"reason": "invalid_method"},
+            )
+            return
         if method == "tools/call":
             self._handle_tool_call(payload)
             return
-        if method == "server/discover" and "id" in payload:
-            # Protocol discovery is answered by the proxy; the client then
-            # negotiates the standard initialize/tools/list flow with us.
+        if method == "server/discover":
+            if "id" not in payload:
+                return
+            if _id_key(request_id) is None:
+                self._send_client_error(
+                    request_id,
+                    PROTOCOL_CODE,
+                    "invalid JSON-RPC request id",
+                    {"reason": "invalid_request_id"},
+                )
+                return
             self._send_client({"jsonrpc": "2.0", "id": request_id, "result": {}})
             return
-        if method == "tools/list" and "id" in payload:
-            self._handle_tools_list_request(payload)
+        if method == "notifications/cancelled":
+            params = payload.get("params")
+            cancelled_id = params.get("requestId") if isinstance(params, Mapping) else None
+            key = _id_key(cancelled_id)
+            if key is not None:
+                pending = self._drop_pending(key)
+                if pending is not None:
+                    self._cancelled_ids.add(key)
+                    self._audit(
+                        event="mcp_cancel",
+                        decision="cancelled",
+                        reason="client_cancelled",
+                        tool=pending.data[0] if pending.kind == "tools/call" else None,
+                        arguments_sha256=(
+                            canonical_sha256(pending.data[1])
+                            if pending.kind == "tools/call"
+                            else None
+                        ),
+                        context_taint=None,
+                    )
+            try:
+                self._send_upstream(line)
+            except ProxyError:
+                self._fatal = True
+            return
+        pending_key: tuple[str, Any] | None = None
+        if "id" not in payload:
+            if method in ALLOWED_CLIENT_NOTIFICATIONS:
+                try:
+                    self._send_upstream(line)
+                except ProxyError:
+                    self._fatal = True
+                return
+            self._deny_method(method, None, notification=True)
+            return
+        if method not in ALLOWED_CLIENT_METHODS:
+            self._deny_method(method, request_id, notification=False)
+            return
+        pending_key = _id_key(request_id)
+        if pending_key is None:
+            self._send_client_error(
+                request_id,
+                PROTOCOL_CODE,
+                "invalid JSON-RPC request id",
+                {"reason": "invalid_request_id"},
+            )
+            return
+        if method == "tools/list":
+            if not self._handle_tools_list_request(payload):
+                return
+        elif not self._store_pending(
+            pending_key,
+            kind="request",
+            method=method,
+            request_id=request_id,
+        ):
+            self._send_client_error(
+                request_id,
+                PROTOCOL_CODE,
+                "duplicate JSON-RPC request id",
+                {"reason": "duplicate_request_id"},
+            )
+            return
         try:
             self._send_upstream(line)
         except ProxyError:
-            if "id" in payload:
-                self._send_client_error(
-                    request_id,
-                    DENIED_CODE,
-                    "auditmcp call layer could not reach upstream",
-                    {"reason": "upstream_write_failed"},
-                )
-            else:
-                self._fatal = True
+            if pending_key is not None:
+                self._drop_pending(pending_key)
+            self._send_client_error(
+                request_id,
+                DENIED_CODE,
+                "auditmcp call layer could not reach upstream",
+                {"reason": "upstream_write_failed"},
+            )
             return
 
     # ------------------------------------------------------- upstream loop
     def _process_upstream_line(self, line: bytes) -> None:
         self._trace("FROM_UPSTREAM", line)
+        if self._fatal:
+            return
         if len(line) > MAX_MESSAGE_BYTES:
             self._fatal = True
             self._stop.set()
             return
         try:
             payload = loads_strict(line, max_bytes=MAX_MESSAGE_BYTES)
-        except Exception:
-            self._send_client(line)
+        except Exception as exc:
+            self._fatal = True
+            self._stop.set()
+            self._send_client_error(
+                None,
+                PARSE_ERROR_CODE,
+                "invalid JSON-RPC message from upstream",
+                {"reason": "invalid_upstream_message", "error": str(exc)},
+            )
             return
         if not isinstance(payload, Mapping):
-            self._send_client(line)
+            self._fatal = True
+            self._stop.set()
+            self._send_client_error(
+                None,
+                PARSE_ERROR_CODE,
+                "upstream message must be a JSON object",
+                {"reason": "invalid_upstream_message"},
+            )
             return
-        if "method" not in payload and "id" in payload:
-            key = dumps_canonical({"id": payload.get("id")})
-            with self._pending_lock:
-                pending = self._pending.pop(key, None)
-            if pending is not None and pending[0] == "tools/list":
-                self._handle_tools_list_response(payload, pending[1])
+        if "method" in payload:
+            method = payload.get("method")
+            server_request_id = payload.get("id")
+            if not isinstance(method, str) or not method:
+                self._fatal = True
+                self._stop.set()
                 return
-            if pending is not None and pending[0] == "tools/call" and self.on_tool_result:
-                try:
-                    self.on_tool_result(pending[1], pending[2], payload)
-                except Exception as exc:
-                    self._fatal = True
-                    sys.stderr.write(f"auditmcp call-proxy taint hook failed: {exc}\n")
-                    self._send_client_error(
-                        payload.get("id"),
-                        DENIED_CODE,
-                        "auditmcp call layer failed closed after tool result",
-                        {"reason": "taint_update_failed"},
-                    )
+            if server_request_id is not None:
+                if method in ALLOWED_SERVER_REQUESTS:
+                    self._send_client(line)
                     return
+                self._audit(
+                    event="server_request",
+                    decision="deny",
+                    reason="server_request_not_allowed",
+                    tool=None,
+                    arguments_sha256=None,
+                    context_taint=None,
+                )
+                self._send_upstream_error(
+                    server_request_id,
+                    -32601,
+                    "server-initiated request denied by auditmcp call guard",
+                    {"reason": "server_request_not_allowed", "method": method},
+                )
+                return
+            if method in ALLOWED_SERVER_NOTIFICATIONS:
+                self._send_client(line)
+            else:
+                self._audit(
+                    event="server_notification",
+                    decision="deny",
+                    reason="server_notification_not_allowed",
+                    tool=None,
+                    arguments_sha256=None,
+                    context_taint=None,
+                )
+            return
+        if "id" not in payload:
+            self._fatal = True
+            self._stop.set()
+            return
+        key = _id_key(payload.get("id"))
+        if key is None:
+            self._fatal = True
+            self._stop.set()
+            self._send_client_error(
+                payload.get("id"),
+                PROTOCOL_CODE,
+                "invalid JSON-RPC response id from upstream",
+                {"reason": "invalid_upstream_response_id"},
+            )
+            return
+        pending = self._drop_pending(key)
+        if pending is None:
+            if key in self._cancelled_ids:
+                self._cancelled_ids.discard(key)
+                return
+            self._fatal = True
+            self._stop.set()
+            self._send_client_error(
+                payload.get("id"),
+                PROTOCOL_CODE,
+                "unexpected upstream response id",
+                {"reason": "unexpected_upstream_response"},
+            )
+            return
+        if pending.deadline and time.monotonic() > pending.deadline:
+            self._fatal = True
+            self._stop.set()
+            if pending.kind == "tools/call":
+                tool, arguments = pending.data
+                self._audit(
+                    event="tool_call",
+                    decision="deny",
+                    reason="upstream_timeout",
+                    tool=tool,
+                    arguments_sha256=canonical_sha256(arguments),
+                    context_taint=None,
+                )
+                self._send_client_error(
+                    payload.get("id"),
+                    UPSTREAM_ERROR_CODE,
+                    "auditmcp call layer timed out waiting for upstream",
+                    {"reason": "upstream_timeout", "tool": tool},
+                )
+            elif pending.kind == "tools/list":
+                self._behavior_verified = False
+                self._behavior_failed = True
+                self._behavior_reason = "tools_list_timeout"
+                self._record_behavior(decision="failed", reason="tools_list_timeout")
+                self._send_client_error(
+                    payload.get("id"),
+                    BEHAVIOR_CODE,
+                    "auditmcp server behavior verification timed out",
+                    {"reason": "tools_list_timeout"},
+                )
+            else:
+                self._audit(
+                    event="mcp_request",
+                    decision="deny",
+                    reason="upstream_timeout",
+                    tool=None,
+                    arguments_sha256=None,
+                    context_taint=None,
+                )
+                self._send_client_error(
+                    payload.get("id"),
+                    UPSTREAM_ERROR_CODE,
+                    "auditmcp call layer timed out waiting for upstream",
+                    {"reason": "upstream_timeout"},
+                )
+            return
+        if pending.kind == "tools/list":
+            self._handle_tools_list_response(payload, pending.data)
+            return
+        if pending.kind == "tools/call" and self.on_tool_result is not None:
+            tool, arguments = pending.data
+            try:
+                self.on_tool_result(tool, arguments, payload)
+            except Exception as exc:
+                self._fatal = True
+                self._stop.set()
+                sys.stderr.write(f"auditmcp call-proxy taint hook failed: {exc}\n")
+                self._send_client_error(
+                    payload.get("id"),
+                    DENIED_CODE,
+                    "auditmcp call layer failed closed after tool result",
+                    {"reason": "taint_update_failed"},
+                )
+                return
         self._send_client(line)
 
     def _upstream_reader(self) -> None:
@@ -630,21 +1062,39 @@ class StdioCallProxy:
             target=self._upstream_reader, name="auditmcp-upstream", daemon=True
         )
         reader.start()
-        client_fd = self._client_in.fileno() if hasattr(self._client_in, "fileno") else None
+        client_queue: queue.Queue[bytes | None] = queue.Queue()
+
+        def client_reader() -> None:
+            try:
+                while True:
+                    line = self._client_in.readline(MAX_MESSAGE_BYTES + 1)
+                    if not line:
+                        break
+                    client_queue.put(line)
+            except (OSError, ValueError):
+                pass
+            finally:
+                client_queue.put(None)
+
+        threading.Thread(target=client_reader, name="auditmcp-client", daemon=True).start()
         try:
             while not self._stop.is_set() and not self._fatal:
-                if client_fd is not None:
-                    try:
-                        ready, _, _ = select.select([client_fd], [], [], 0.25)
-                    except (OSError, ValueError):
-                        ready = [client_fd]
-                    if not ready:
-                        if self._upstream.poll() is not None and not reader.is_alive():
-                            self._fatal = True
-                            self._stop.set()
-                        continue
-                line = self._client_in.readline(MAX_MESSAGE_BYTES + 1)
-                if not line:
+                try:
+                    self._check_timeouts()
+                except ProxyError as exc:
+                    sys.stderr.write(f"auditmcp call-proxy timeout handling failed: {exc}\n")
+                    self._fatal = True
+                    break
+                if self._fatal:
+                    break
+                try:
+                    line = client_queue.get(timeout=0.25)
+                except queue.Empty:
+                    if self._upstream.poll() is not None and not reader.is_alive():
+                        self._fatal = True
+                        self._stop.set()
+                    continue
+                if line is None:
                     break
                 try:
                     self._process_client_line(line)

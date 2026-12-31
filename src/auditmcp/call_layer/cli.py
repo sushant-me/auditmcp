@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from ..errors import EXIT_FAIL_CLOSED, EXIT_FINDINGS, EXIT_OK, UsageError
 from ..strict_json import canonical_sha256, dumps_pretty, loads_strict
-from .audit_chain import AuditChain, verify_chain_dir
+from .audit_chain import AuditChain, ChainVerification, verify_chain, verify_chain_dir
 from .builder import build_call_policy
 from .capability import (
     UNSET,
@@ -133,7 +133,11 @@ def add_subparsers(subparsers: argparse._SubParsersAction[argparse.ArgumentParse
         "call-verify-chain", help="verify the signed call audit chain offline"
     )
     verify_chain.add_argument("--audit-dir", required=True)
-    verify_chain.add_argument("--public-key")
+    verify_chain.add_argument("--public-key", required=True, help="trusted audit public key PEM")
+    verify_chain.add_argument(
+        "--checkpoint",
+        help="external copy of a signed head.json; detects suffix rollback and stale heads",
+    )
     verify_chain.add_argument("--json", action="store_true")
     verify_chain.add_argument("--html", help="write a self-contained HTML evidence report")
 
@@ -413,20 +417,37 @@ def _call_guard(args: argparse.Namespace) -> int:
         session_id=session_id,
         token_minter=guard.mint_token,
         on_tool_result=guard.on_tool_result,
+        on_tool_forwarded=guard.on_tool_forwarded,
     )
     return proxy.run()
 
 
 def _call_verify_chain(args: argparse.Namespace) -> int:
     audit_dir = Path(args.audit_dir).expanduser().resolve()
-    public_key = (
-        Path(args.public_key).expanduser()
-        if args.public_key
-        else audit_dir / "call_audit_public.pem"
-    )
+    public_key = Path(args.public_key).expanduser()
     result = verify_chain_dir(audit_dir, public_key)
+    if args.checkpoint:
+        checkpoint_path = Path(args.checkpoint).expanduser().resolve()
+        checkpoint = verify_chain(audit_dir / "calls.jsonl", checkpoint_path, public_key)
+        errors = (*result.errors, *checkpoint.errors)
+        if (
+            checkpoint.valid
+            and result.valid
+            and (checkpoint.count != result.count or checkpoint.last_hash != result.last_hash)
+        ):
+            errors = (
+                *errors,
+                "external checkpoint does not match the current chain",
+            )
+        result = ChainVerification(
+            valid=not errors,
+            errors=tuple(errors),
+            count=result.count,
+            last_hash=result.last_hash,
+            head=result.head,
+        )
     if args.html:
-        write_html_report(audit_dir, args.html)
+        write_html_report(audit_dir, args.html, verification=result)
         print(f"html evidence: {Path(args.html).expanduser().resolve()}")
     if args.json:
         print(
@@ -444,6 +465,10 @@ def _call_verify_chain(args: argparse.Namespace) -> int:
         print(f"VALID call audit chain ({result.count} entries)")
         print(f"last_hash: {result.last_hash}")
         print(f"public_key: {public_key}")
+        if args.checkpoint:
+            print(f"checkpoint: matched ({Path(args.checkpoint).expanduser()})")
+        else:
+            print("checkpoint: none (suffix rollback is not externally anchored)")
     else:
         print("INVALID call audit chain", file=sys.stderr)
         for error in result.errors:
