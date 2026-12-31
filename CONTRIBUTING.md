@@ -87,6 +87,13 @@ wheel/sdist build.
 - [ ] No private paper, walkthrough, customer data, or real credentials are
       included.
 
+## Releasing
+
+See [`docs/PUBLISHING.md`](docs/PUBLISHING.md) for the GitHub release, MCP Bundle,
+and trusted-publishing PyPI checklist. PyPI publication is a maintainer action
+that requires the PyPI trusted-publisher configuration. Do not describe the
+package as available on PyPI until it appears there.
+
 ## Reporting a security issue
 
 Do not open a public issue for a vulnerability. Follow
