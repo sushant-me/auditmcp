@@ -1,6 +1,6 @@
 # auditmcp Signed Call Layer Specification
 
-**Status:** v1 implementation (auditmcp 4.0.0)  
+**Status:** v1 implementation (auditmcp 4.2.0)  
 **Scope:** signed, taint-aware verification of MCP `tools/call` requests  
 **Runtime model:** local stdio proxy, fully offline, no LLM in the decision path
 

@@ -1,7 +1,26 @@
 # Changelog
 
-## Unreleased
+## 4.2.0 - 2026-12-31 (Cross-server taint)
 
+Adds opt-in cross-server taint sharing for guards in one session, plus the
+Claude Code integration and launch materials from the 4.1.0 cycle.
+
+- Shared taint store: `auditmcp call-guard --taint-store PATH` and
+  `AUDITMCP_TAINT_STORE` let guards that front different MCP servers share a
+  signed, monotonic taint summary. Guards must use the same `--session-id`,
+  `--subject`, issuer key, audit directory, and store path. The store is
+  updated under a POSIX file lock, only ORs taint bits, and fails closed on
+  tamper, cross-session state, or an unwritable file. Imported bits are
+  recorded as an `imported` taint-latch audit entry.
+- Cross-server demo: `examples/call-layer/cross_server_demo.py` runs two
+  guarded servers in one session. Guard A allows `read_email`; guard B imports
+  the shared taint and denies `send_email` with
+  `tainted_call_requires_fresh_token`; the outbox stays empty and the 8-entry
+  chain verifies.
+- Cross-server limits: a token remains bound to one server, so this is
+  session-level lineage, not cross-agent delegation. Rollback to an older
+  valid store has the same external-checkpoint limit as audit-head rollback.
+  See `SPEC.md` section 14.
 - Claude Code 2.1.358 integration template and a recorded local-model run:
   `read_email` allowed, tainted `send_email` denied, outbox empty, audit chain
   valid. A first run showed the local model narrating a simulated result after
@@ -9,6 +28,13 @@
   `integrations/captures/claude-code-excerpt.txt`.
 - Launch post, media kit, AI Catalog, `llms.txt`, sitemap, and design-partner
   issue template for distribution and adoption.
+
+### Verification
+
+- New tests cover the shared taint store's monotonic OR, tamper rejection, and
+  guard import/denial behavior. Full test count is 358.
+- The two-guard demo was run locally; see `docs/VERIFICATION.md` for the
+  observed output and the release gate record.
 
 ## 4.1.0 - 2026-12-31 (Any-client setup)
 

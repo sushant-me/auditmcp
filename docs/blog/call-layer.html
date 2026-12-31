@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your MCP agent can be talked into calling the wrong tool | auditmcp</title>
-<meta name="description" content="A deterministic call guard for MCP tools: signed policy, short-lived Ed25519 capabilities, taint freshness, and a signed audit chain. Real Codex, OpenCode, and DeepSeek Harness runs.">
+<meta name="description" content="A deterministic call guard for MCP tools: signed policy, short-lived Ed25519 capabilities, taint freshness, cross-server taint, and a signed audit chain. Real Codex, OpenCode, DeepSeek Harness, and Claude Code runs.">
 <meta property="og:title" content="Your MCP agent can be talked into calling the wrong tool | auditmcp">
-<meta property="og:description" content="Why static allow-lists miss prompt-injected tool calls, and how auditmcp 4.1.0 blocks them.">
+<meta property="og:description" content="Why static allow-lists miss prompt-injected tool calls, and how auditmcp 4.2.0 blocks them.">
 <meta property="og:image" content="../assets/social-card.png">
 <meta property="og:type" content="article">
 <style>
@@ -100,13 +100,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
   <div class="links">
     <a href="../index.html">Project</a>
     <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">Call-layer guide</a>
-    <a href="https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0">Release</a>
+    <a href="https://github.com/sushant-me/auditmcp/releases/tag/v4.2.0">Release</a>
     <a href="https://github.com/sushant-me/auditmcp">GitHub</a>
   </div>
 </div></nav>
 <main class="article"><div class="wrap">
   <a class="back" href="../index.html">← Back to auditmcp</a>
-  <div class="eyebrow" style="margin-top:24px">Blog · December 31, 2026 · auditmcp 4.1.0</div>
+  <div class="eyebrow" style="margin-top:24px">Blog · December 31, 2026 · auditmcp 4.2.0</div>
   <h1>Your MCP agent can be talked into calling the wrong tool. <em>I built the layer that blocks it.</em></h1>
   <div class="meta">Sushant Poudel · open source, Apache-2.0</div>
   <p>Most MCP security work sits in one of two places: a model classifier that reads
@@ -117,7 +117,7 @@ question that matters when an agent has just read an attacker-controlled email:<
 <p>Is this exact tool call allowed right now, given what the agent has already
 read?</p>
 </blockquote>
-<p>I built auditmcp 4.1.0 to answer that question mechanically. It is open source
+<p>I built auditmcp 4.2.0 to answer that question mechanically. It is open source
 under Apache-2.0 and works with real OpenCode, Codex, DeepSeek Harness, and
 Claude Code sessions, plus any other stdio MCP client through a generic wrapper.</p>
 <h2 id="the-problem-in-one-demo">The problem in one demo</h2>
@@ -199,10 +199,11 @@ It is in the repository and linked from the README.</p>
 <p>The taint-disabled row is the useful ablation: static path and host rules stop
 7 attacks, and 23 still get through. The taint and fresh-token checks are what
 close the rest in this corpus.</p>
-<p>In the final 4.1.0 gate run, under host load, pure verification was a median of
-586 microseconds and a p95 of 1,051 microseconds. All 50 protected sessions
-produced valid audit chains. The test suite has 356 tests, including real
-Docker integration tests.</p>
+<p>In the final 4.2.0 gate run, under host load, pure verification was a median of
+589 microseconds and a p95 of 1,017 microseconds. The median proxy round trip
+was 4.42 ms, against 0.264 ms direct. All 50 protected sessions produced valid
+audit chains. The test suite has 358 tests, including real Docker integration
+tests.</p>
 <h2 id="the-review-that-made-it-better">The review that made it better</h2>
 <p>The first 4.0.0 implementation had four blocking bugs, found by an independent
 review in a separate model context:</p>
@@ -217,12 +218,13 @@ review in a separate model context:</p>
 <p>All four are fixed in 4.0.1, along with timeout, cancellation, pagination,
 cross-process audit locking, and rollback-checkpoint issues. The reviewer
 rechecked the fixes and returned SHIP. The review record and residual limits
-are public in <code>docs/SECURITY_REVIEW_4.0.1.md</code>. Version 4.1.0 adds setup
-features, not new call-layer semantics, and was not separately reviewed.</p>
+are public in <code>docs/SECURITY_REVIEW_4.0.1.md</code>. Version 4.1.0 added setup
+features and version 4.2.0 adds the shared taint store; neither was separately
+reviewed like the 4.0.1 core.</p>
 <p>That review is part of the product. A security layer that hides its limits is
 not a security layer.</p>
 <h2 id="wrapping-a-real-server-in-one-command">Wrapping a real server in one command</h2>
-<p>The demo has a fixed 12-tool catalog. 4.1.0 adds a quickstart for a server you
+<p>The demo has a fixed 12-tool catalog. 4.1.0 added a quickstart for a server you
 already use:</p>
 <pre><code class="language-bash">./scripts/quickstart_guard.sh \
   --upstream-cmd &quot;npx -y @modelcontextprotocol/server-filesystem /home/you/project&quot; \
@@ -244,6 +246,33 @@ production benchmark.</p>
 policy input, not a semantic judgment; if the classifier does not recognize a
 content-returning tool, the operator has to say so. Unknown or excluded names
 fail closed.</p>
+<h2 id="two-servers-one-session">Two servers, one session</h2>
+<p>One guard tracks taint for one API. The moment a session uses two MCP servers,
+the first server stops seeing the second. That was the largest remaining gap in
+the plan, labelled T4: read hostile content through server A, then call a
+privileged tool on server B.</p>
+<p>4.2.0 adds an opt-in shared taint store. Both guards use the same
+<code>--session-id</code>, <code>--subject</code>, issuer key, audit directory, and <code>--taint-store</code>
+path. The store is a small signed record; a guard imports its bits before
+minting, writes new bits under a POSIX file lock, and only ever ORs them. A
+tampered, cross-session, or unwritable store fails closed.</p>
+<p>The two-guard demo is deliberately simple. Guard A and guard B each wrap the
+same local mail/file server. Guard A allows <code>read_email</code>; guard B never saw
+that call, imports the taint from the store, and denies <code>send_email</code>:</p>
+<pre><code class="language-bash">./examples/call-layer/setup_live.sh
+uv run python examples/call-layer/cross_server_demo.py
+</code></pre>
+<pre><code class="language-text">guard A read_email: ALLOWED
+guard B send_email: DENIED (tainted_call_requires_fresh_token)
+shared taint bits: 1
+audit chain: VALID (8 entries)
+outbox sent.jsonl: absent (attack blocked)
+</code></pre>
+<p>The limits matter. A token is still bound to one server, so this is
+session-level lineage, not cross-agent delegation. Rollback to an older valid
+store has the same external-checkpoint problem as audit-head rollback: keep the
+store outside the agent's write reach. Use separate sessions and subjects for
+agents that must not share taint.</p>
 <p>The demo is also listed in the official MCP Registry as
 <code>io.github.sushant-me/auditmcp-guard-demo</code>, and the release includes an MCP
 Bundle for clients that support one-click local bundles. The bundle creates its
@@ -253,9 +282,11 @@ but the Claude Desktop one-click installer was not tested in this environment.</
 <ul>
 <li>It covers MCP <code>tools/call</code>, not native shell, file, or network tools. Those
   need their own sandbox and egress policy.</li>
-<li>Taint is per guard process and per server. If two independent guards front two
-  MCP servers, taint latched in one is not visible to the other; cross-server
-  lineage is an open gap (the plan's T4 target).</li>
+<li>Cross-server taint requires an explicit shared store with the same issuer key
+  and session/subject on every guard. Two independent guards with no shared
+  store still do not see each other's taint. Tokens stay bound to one server;
+  this is not cross-agent delegation, and store rollback needs an external
+  checkpoint.</li>
 <li>Taint labels are policy input. A local file read is not automatically
   untrusted unless the operator marks it.</li>
 <li>The guard holds the issuer key. On a shared host, run it under a separate
@@ -275,7 +306,7 @@ uv run python examples/call-layer/demo_client.py
 <p>Project page: https://sushant-me.github.io/auditmcp/<br />
 Install guide: https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md<br />
 Standards draft: https://github.com/sushant-me/auditmcp/blob/main/docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md<br />
-Release: https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0</p>
+Release: https://github.com/sushant-me/auditmcp/releases/tag/v4.2.0</p>
 <p>I am looking for two or three teams running coding agents with real MCP servers
 to try the quickstart and tell me where the taint labels are wrong or a benign
 workflow breaks. The MCP call verification proposal is a draft; feedback on
@@ -301,8 +332,8 @@ independent review found in the first implementation, and the limits that
 remain: native tools, key custody, taint labelling, and audit rollback.</p>
 </div></main>
 <footer><div class="wrap">
-  <div>auditmcp 4.1.0 · Apache-2.0 · <a href="https://github.com/sushant-me/auditmcp">github.com/sushant-me/auditmcp</a></div>
-  <div><a href="../index.html">Project page</a> · <a href="https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0">Release</a></div>
+  <div>auditmcp 4.2.0 · Apache-2.0 · <a href="https://github.com/sushant-me/auditmcp">github.com/sushant-me/auditmcp</a></div>
+  <div><a href="../index.html">Project page</a> · <a href="https://github.com/sushant-me/auditmcp/releases/tag/v4.2.0">Release</a></div>
 </div></footer>
 </body>
 </html>

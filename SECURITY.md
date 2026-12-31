@@ -60,6 +60,7 @@ Out of scope:
 
 | Version | Status |
 |---|---|
+| 4.2.x | Supported |
 | 4.1.x | Supported |
 | 4.0.x | Supported |
 | 3.1.x | Supported |
@@ -68,7 +69,10 @@ Out of scope:
 
 The 4.0.1 call layer was hardened after an independent review; the findings,
 fixes, and residual limits are in `docs/SECURITY_REVIEW_4.0.1.md`. Version 4.1.0
-adds live policy discovery, explicit taint-label overrides, and a generic
-client wrapper; it does not change token, taint, proxy, or audit verification
-semantics. The generic wrapper and quickstart are in scope for the same
-fail-closed and taint-bypass reports.
+added live policy discovery, explicit taint-label overrides, and a generic
+client wrapper. Version 4.2.0 adds an optional shared taint store for guards in
+one session that front different servers, plus the Claude Code integration.
+Neither the 4.1.0 nor the 4.2.0 additions received a separate independent
+review like the 4.0.1 core; they are covered by tests and the verification
+record. The shared taint store, generic wrapper, and quickstart are in scope
+for the same fail-closed and taint-bypass reports.

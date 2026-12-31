@@ -97,7 +97,7 @@ def test_release_workflow_and_product_files_are_present() -> None:
 def test_pyproject_packages_rules_vendor_and_dockerfile() -> None:
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert 'name = "auditmcp"' in text
-    assert 'version = "4.1.0"' in text
+    assert 'version = "4.2.0"' in text
     assert '"rules" = "auditmcp/rules"' in text
     assert '"vendor/verifymcp" = "auditmcp/_vendor/verifymcp"' in text
     assert '"docker/Dockerfile.sandbox" = "auditmcp/rules/Dockerfile.sandbox"' in text
@@ -151,6 +151,6 @@ def test_license_is_apache_and_security_policy_exists() -> None:
     assert "Apache-2.0" in (ROOT / "NOTICE").read_text(encoding="utf-8")
     assert "Reporting a vulnerability" in (ROOT / "SECURITY.md").read_text(encoding="utf-8")
     cff = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
-    assert cff["version"] == "4.1.0"
+    assert cff["version"] == "4.2.0"
     assert cff["license"] == "Apache-2.0"
     assert cff["authors"][0]["family-names"] == "Poudel"

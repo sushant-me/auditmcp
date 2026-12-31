@@ -1,29 +1,29 @@
-# Verification record - auditmcp 4.1.0
+# Verification record - auditmcp 4.2.0
 
 **Date:** 2026-12-31
 **Host:** Linux x86_64, Python 3.11.18, Docker 29.10.1, local SSD
-**Sandbox image:** `auditmcp-sandbox:4.1.0` (`python:3.11-slim` + `mcp==2.4.0`)
-**Scope:** final auditmcp 4.1.0 source tree, including the HTML report, the generic client wrapper, live policy discovery, and product release checks.
+**Sandbox image:** `auditmcp-sandbox:4.2.0` (`python:3.11-slim` + `mcp==2.4.0`)
+**Scope:** final auditmcp 4.2.0 source tree, including the HTML report, the generic client wrapper, live policy discovery, the optional shared taint store for cross-server sessions, and product release checks.
 
 ## Full gate (`./scripts/verify.sh`)
 
 | Check | Command | Result |
 |---|---|---|
 | Locked sync | `uv sync --group dev --locked` | PASS (57 packages resolved, 47 checked) |
-| Format | `uv run ruff format --check .` | PASS - 84 files already formatted |
+| Format | `uv run ruff format --check .` | PASS - 88 files already formatted |
 | Lint | `uv run ruff check .` | PASS - all checks passed |
-| Strict typing | `uv run mypy src/auditmcp` | PASS - no issues in 29 source files |
+| Strict typing | `uv run mypy src/auditmcp` | PASS - no issues in 30 source files |
 | Sandbox build | `uv run auditmcp sandbox-build` | PASS - image built |
-| Unit / CLI / adversarial / Docker tests | `uv run pytest` | **356 passed** (23.88 s) |
+| Unit / CLI / adversarial / Docker tests | `uv run pytest` | **358 passed** (26.64 s) |
 | Deterministic stress campaign | `uv run python scripts/stress_100k.py` | **100,000 checks, `ok: true`** |
 | Release gate | `uv run python benchmarks/run_bench.py --runs 3` | **ALL 6 GATES PASS** |
-| Signed call layer evaluation | `uv run python benchmarks/call_layer/run_eval.py` | 30/30 without layer, 23/30 taint-disabled, 0/30 with layer, 20/20 benign; 50/50 valid chains; final gate run median 586 us, p95 1,051 us; proxy round trip median 4.60 ms; offline |
+| Signed call layer evaluation | `uv run python benchmarks/call_layer/run_eval.py` | 30/30 without layer, 23/30 taint-disabled, 0/30 with layer, 20/20 benign; 50/50 valid chains; pure verification median 589 us, p95 1,017 us; proxy round trip median 4.42 ms, direct 0.264 ms; offline |
 | Independent call-layer review | Separate model context, read-only | 4 blocking findings fixed in 4.0.1; recheck SHIP; see `docs/SECURITY_REVIEW_4.0.1.md` |
 | CLI end-to-end benign scan | `auditmcp scan B15 --out ... --offline --registry-snapshot ... --sandbox require --require-verifymcp` | PASS - 7 tools, 0 findings, all five stages completed, exit 0, HTML report emitted |
 | Policy validation | `auditmcp verify-policy ... --require-verifymcp` | `VALID policy (verifymcp)` |
 | Attestation verification | `auditmcp verify-attestation ... --report ... --html ... --sarif ... --policy ...` | `VALID Ed25519 attestation`; report, HTML, SARIF, and policy hashes all `OK` |
 | Documentation consistency | `uv run python scripts/check_docs_consistency.py` | PASS - version, preview metadata, benchmark date, digest, call-layer result and video assets agree |
-| Package build | `uv build` | PASS - wheel 147 KB, sdist 241 KB |
+| Package build | `uv build` | PASS - wheel 151 KB, sdist 257 KB |
 
 ### Release-gate metrics
 
@@ -37,12 +37,12 @@
 | Policies validated by verifymcp's parser | **40 / 40** | PASS |
 | Stage errors (`failed`/`missing`/`error`) | **0** | PASS |
 | Distinct determinism digests over 3 runs | **1** (`b06eed387e4d09d2…`) | PASS |
-| Full-corpus wall time | 40.9 s / 32.6 s / 35.3 s | tracked |
-| Mean per-target scan time | 1.02 s | tracked |
-| Per-target min / max | 0.55 s / 2.03 s | tracked |
+| Full-corpus wall time | 58.0 s / 49.0 s / 51.1 s | tracked |
+| Mean per-target scan time | 1.45 s | tracked |
+| Per-target min / max | 0.57 s / 9.70 s | tracked |
 
 Recorded on 2026-12-31 local time; the machine-readable benchmark timestamp is
-`2026-12-31T07:20:14Z`.
+`2026-12-31T09:46:45Z`.
 
 Determinism digest (full):
 `b06eed387e4d09d2bdc87afb1698b991695e762ddc52e13217e5c28e3afc4f72`
@@ -58,7 +58,7 @@ Stress campaign (40,000 tool-definition audits, 30,000 strict-JSON mutations,
 | Check | Result |
 |---|---|
 | Standalone wheel in a clean Python 3.11 venv with **no verifymcp installed** | PASS - scan exit 0, policy validated via vendored verifymcp parser (`validator=verifymcp`), `verify-policy --require-verifymcp` returns `VALID policy (verifymcp)` |
-| PyInstaller zero-install binary | PASS - local Linux x86_64 binary 55 MB; `version` returns 4.1.0; `scan B15 --sandbox require --require-verifymcp` exits 0 with all stages completed and vendored verifymcp validation |
+| PyInstaller zero-install binary | PASS - local Linux x86_64 binary 55 MB; `version` returns 4.2.0; `scan B15 --sandbox require --require-verifymcp` exits 0 with all stages completed and vendored verifymcp validation |
 | Docker sandbox integration tests | PASS (`tests/test_sandbox.py`: 18 tests) - V24 path traversal (`AMCP701`), V25 shell+SQL (`AMCP702`/`AMCP703`), benign B01/B02/B03 resistance, canary tamper (`AMCP705`), hard timeout, per-probe timeout fail-closed, oversized amplification (`AMCP704`), write escape (`AMCP706`) |
 | Action YAML and shell syntax | PASS - `action.yml` and `.github/workflows/ci.yml` parse as YAML; all embedded `run:` scripts pass `bash -n` |
 | Action scan step simulation | PASS - run with env-provided inputs against B01; exit code 0, `GITHUB_OUTPUT` contains exit code, report/SARIF/policy/attestation paths, and findings digest |
@@ -67,8 +67,9 @@ Stress campaign (40,000 tool-definition audits, 30,000 strict-JSON mutations,
 | Reviewer finding reproductions | PASS - V17 `.mcp.json` `AWS_SECRET_ACCESS_KEY` now yields `AMCP305`; B12 approved lock with reordered `required` arrays yields 0 findings |
 | HTML report | PASS - `report.html` emitted for the benign combined scan, content checked in the smoke step, `html_sha256` committed in the signed attestation, and tamper-tested in `tests/test_html_report.py` |
 | Generic wrapper and live quickstart | PASS - official `@modelcontextprotocol/server-filesystem` 2.6.0 with 18 tools: `read_text_file` allowed, `write_file` denied as `tainted_call_requires_fresh_token`, output absent, 5-entry audit chain valid; local functional check, not a production benchmark |
-| MCP Registry demo | PASS - `io.github.sushant-me/auditmcp-guard-demo` version 4.1.0 active in the official registry (API checked); MCPB manifest validated, bundled launcher passed a real stdio initialize/list/call sequence, and the release asset SHA-256 matches. The Claude Desktop one-click installer was not tested in this environment |
+| MCP Registry demo | PASS - `io.github.sushant-me/auditmcp-guard-demo` version 4.2.0 active in the official registry (API checked); MCPB manifest validated, bundled launcher passed a real stdio initialize/list/call sequence, and the release asset SHA-256 matches. The Claude Desktop one-click installer was not tested in this environment |
 | Claude Code integration | PASS - Claude Code CLI 2.1.358 with a local Ollama model connected to the guard over stdio with 12 tools; `read_email` allowed, tainted `send_email` denied, error reported, outbox empty, 5-entry chain valid. Local 7B model test, not a hosted Claude model benchmark; on an earlier weaker prompt the model narrated a simulated result while the guard still blocked the call |
+| Cross-server taint | PASS - two guards in one session shared a signed taint store: guard A allowed `read_email`, guard B imported the taint and denied `send_email` as `tainted_call_requires_fresh_token`, shared taint bits `1`, outbox absent, 8-entry chain valid. Local functional check; not a benchmark, and rollback still needs an external checkpoint |
 
 ## Independent review and resolution
 
@@ -107,15 +108,18 @@ non-blocking); (3) rejecting `[`/`]` in tool names is an intentional
 fail-closed behavior change. No blocking regressions or docs/tests mismatches
 were found; full pytest run at recheck was 323 passed.
 
-### Scope of the 4.1.0 changes
+### Scope of the 4.1.0 and 4.2.0 changes
 
-Version 4.1.0 adds `call-policy --stdio-cmd/--http-url`, explicit taint label
-overrides in the policy builder, the generic client wrapper, and the quickstart
-script. It does not change token verification, taint evaluation, proxy
-forwarding, or audit-chain verification. These feature paths are covered by
-tests and the filesystem-server run above; they did not receive a separate
-independent review like the 4.0.1 core. The 4.0.1 review and its SHIP recheck
-remain the independent review evidence for the unchanged call-layer core.
+Version 4.1.0 added `call-policy --stdio-cmd/--http-url`, explicit taint label
+overrides in the policy builder, the generic client wrapper, the quickstart
+script, and the Claude Code integration. Version 4.2.0 adds the optional
+shared taint store, the `--taint-store` guard option and wrapper environment
+variable, and the two-guard cross-server demo. It does not change per-call
+token verification, single-server taint evaluation, proxy forwarding, or
+audit-chain verification. These feature paths are covered by tests and the
+runs above; they did not receive a separate independent review like the 4.0.1
+core. The 4.0.1 review and its SHIP recheck remain the independent review
+evidence for the unchanged call-layer core.
 
 ### Residual risks after review
 
@@ -134,6 +138,13 @@ remain the independent review evidence for the unchanged call-layer core.
   `type: "string"` versus `type: ["string"]`).
 - Docker image build pins `mcp==2.4.0` but not transitive wheels or the base
   image digest; rebuild and re-lock after security updates.
+- Cross-server taint uses a shared signed store. All guards must use the same
+  session, subject, issuer key, audit directory, and store path. The store only
+  ORs bits and fails closed on tamper, but rollback to an older valid record is
+  not detectable without an external checkpoint. A token remains bound to one
+  server; the store is not cross-agent delegation.
+- The 4.1.0 setup and 4.2.0 cross-server changes did not receive a separate
+  independent review; the independent review evidence is for the 4.0.1 core.
 
 ## Commands to reproduce
 
@@ -143,7 +154,7 @@ cd /home/logic/sushant/auditmcp
 ./scripts/build_portable.sh
 # Isolated wheel (no verifymcp installed):
 uv venv /tmp/amcp-venv --python 3.11
-uv pip install --python /tmp/amcp-venv/bin/python dist/auditmcp-4.1.0-py3-none-any.whl
+uv pip install --python /tmp/amcp-venv/bin/python dist/auditmcp-4.2.0-py3-none-any.whl
 /tmp/amcp-venv/bin/auditmcp scan benchmarks/benign_servers/B15_safe_combined_repo/repo \
   --out /tmp/amcp-out --offline --sandbox off --require-verifymcp --no-sign
 ```

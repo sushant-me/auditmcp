@@ -13,6 +13,8 @@ where keys live, and tell us where the taint labels are wrong.
   high-risk calls, and a signed hash-chain audit log;
 - a client adapter (`call-guard`) that works as an ordinary stdio MCP server
   for OpenCode, Codex, DeepSeek Harness, and Claude Code without client token support;
+- optional cross-server taint for guards in one session, through a shared signed
+  store;
 - an offline evidence page and a one-command reproducible evaluation.
 
 It is not a hosted dashboard, an LLM classifier, or a replacement for your
@@ -51,9 +53,21 @@ misses.
 
 For a one-click demonstration in an MCP Bundle client, the
 `io.github.sushant-me/auditmcp-guard-demo` bundle is listed in the official MCP
-Registry and attached to the v4.1.0 release. It creates local demo state on
+Registry and attached to the v4.2.0 release. It creates local demo state on
 first run and is not a production deployment. See
 [`mcpb/README.md`](../mcpb/README.md) for the checksum and build steps.
+
+If one session uses two MCP servers, run one guard per server with the same
+`--session-id`, `--subject`, issuer key, audit directory, and `--taint-store`
+path. Guard A can then read untrusted content while guard B imports the shared
+taint and denies a tainted high-risk call. The store is signed and monotonic,
+but a token is still bound to one server; it is session-level lineage, not
+cross-agent delegation. Run:
+
+```bash
+./examples/call-layer/setup_live.sh
+uv run python examples/call-layer/cross_server_demo.py
+```
 
 The evaluation to reproduce:
 
@@ -116,6 +130,11 @@ truncate the suffix.
   if the signed policy permits it.
 - `call-guard` is an adapter, not a sandbox. A compromised host that can
   rewrite code or read keys is outside its boundary.
+- Cross-server taint requires a shared store with the same issuer key and
+  session/subject on every guard. The store is signed and monotonic, but
+  rollback to an older valid record has the same external-checkpoint limit as
+  audit-head rollback. Keep the store outside the agent's write reach, and use
+  separate sessions/subjects for agents that must not share taint.
 
 ## Feedback we want
 

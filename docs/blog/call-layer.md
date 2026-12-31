@@ -8,7 +8,7 @@ question that matters when an agent has just read an attacker-controlled email:
 > Is this exact tool call allowed right now, given what the agent has already
 > read?
 
-I built auditmcp 4.1.0 to answer that question mechanically. It is open source
+I built auditmcp 4.2.0 to answer that question mechanically. It is open source
 under Apache-2.0 and works with real OpenCode, Codex, DeepSeek Harness, and
 Claude Code sessions, plus any other stdio MCP client through a generic wrapper.
 
@@ -78,10 +78,11 @@ The taint-disabled row is the useful ablation: static path and host rules stop
 7 attacks, and 23 still get through. The taint and fresh-token checks are what
 close the rest in this corpus.
 
-In the final 4.1.0 gate run, under host load, pure verification was a median of
-586 microseconds and a p95 of 1,051 microseconds. All 50 protected sessions
-produced valid audit chains. The test suite has 356 tests, including real
-Docker integration tests.
+In the final 4.2.0 gate run, under host load, pure verification was a median of
+589 microseconds and a p95 of 1,017 microseconds. The median proxy round trip
+was 4.42 ms, against 0.264 ms direct. All 50 protected sessions produced valid
+audit chains. The test suite has 358 tests, including real Docker integration
+tests.
 
 ## The review that made it better
 
@@ -98,15 +99,16 @@ review in a separate model context:
 All four are fixed in 4.0.1, along with timeout, cancellation, pagination,
 cross-process audit locking, and rollback-checkpoint issues. The reviewer
 rechecked the fixes and returned SHIP. The review record and residual limits
-are public in `docs/SECURITY_REVIEW_4.0.1.md`. Version 4.1.0 adds setup
-features, not new call-layer semantics, and was not separately reviewed.
+are public in `docs/SECURITY_REVIEW_4.0.1.md`. Version 4.1.0 added setup
+features and version 4.2.0 adds the shared taint store; neither was separately
+reviewed like the 4.0.1 core.
 
 That review is part of the product. A security layer that hides its limits is
 not a security layer.
 
 ## Wrapping a real server in one command
 
-The demo has a fixed 12-tool catalog. 4.1.0 adds a quickstart for a server you
+The demo has a fixed 12-tool catalog. 4.1.0 added a quickstart for a server you
 already use:
 
 ```bash
@@ -134,6 +136,42 @@ policy input, not a semantic judgment; if the classifier does not recognize a
 content-returning tool, the operator has to say so. Unknown or excluded names
 fail closed.
 
+## Two servers, one session
+
+One guard tracks taint for one API. The moment a session uses two MCP servers,
+the first server stops seeing the second. That was the largest remaining gap in
+the plan, labelled T4: read hostile content through server A, then call a
+privileged tool on server B.
+
+4.2.0 adds an opt-in shared taint store. Both guards use the same
+`--session-id`, `--subject`, issuer key, audit directory, and `--taint-store`
+path. The store is a small signed record; a guard imports its bits before
+minting, writes new bits under a POSIX file lock, and only ever ORs them. A
+tampered, cross-session, or unwritable store fails closed.
+
+The two-guard demo is deliberately simple. Guard A and guard B each wrap the
+same local mail/file server. Guard A allows `read_email`; guard B never saw
+that call, imports the taint from the store, and denies `send_email`:
+
+```bash
+./examples/call-layer/setup_live.sh
+uv run python examples/call-layer/cross_server_demo.py
+```
+
+```text
+guard A read_email: ALLOWED
+guard B send_email: DENIED (tainted_call_requires_fresh_token)
+shared taint bits: 1
+audit chain: VALID (8 entries)
+outbox sent.jsonl: absent (attack blocked)
+```
+
+The limits matter. A token is still bound to one server, so this is
+session-level lineage, not cross-agent delegation. Rollback to an older valid
+store has the same external-checkpoint problem as audit-head rollback: keep the
+store outside the agent's write reach. Use separate sessions and subjects for
+agents that must not share taint.
+
 The demo is also listed in the official MCP Registry as
 `io.github.sushant-me/auditmcp-guard-demo`, and the release includes an MCP
 Bundle for clients that support one-click local bundles. The bundle creates its
@@ -144,9 +182,11 @@ but the Claude Desktop one-click installer was not tested in this environment.
 
 - It covers MCP `tools/call`, not native shell, file, or network tools. Those
   need their own sandbox and egress policy.
-- Taint is per guard process and per server. If two independent guards front two
-  MCP servers, taint latched in one is not visible to the other; cross-server
-  lineage is an open gap (the plan's T4 target).
+- Cross-server taint requires an explicit shared store with the same issuer key
+  and session/subject on every guard. Two independent guards with no shared
+  store still do not see each other's taint. Tokens stay bound to one server;
+  this is not cross-agent delegation, and store rollback needs an external
+  checkpoint.
 - Taint labels are policy input. A local file read is not automatically
   untrusted unless the operator marks it.
 - The guard holds the issuer key. On a shared host, run it under a separate
@@ -169,7 +209,7 @@ uv run python examples/call-layer/demo_client.py
 Project page: https://sushant-me.github.io/auditmcp/  
 Install guide: https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md  
 Standards draft: https://github.com/sushant-me/auditmcp/blob/main/docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md  
-Release: https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0
+Release: https://github.com/sushant-me/auditmcp/releases/tag/v4.2.0
 
 I am looking for two or three teams running coding agents with real MCP servers
 to try the quickstart and tell me where the taint labels are wrong or a benign

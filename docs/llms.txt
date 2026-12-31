@@ -1,13 +1,13 @@
 # auditmcp
 
-> Deterministic MCP auditor and signed, taint-aware call guard for AI agent tool calls. Apache-2.0. Version 4.1.0.
+> Deterministic MCP auditor and signed, taint-aware call guard for AI agent tool calls. Apache-2.0. Version 4.2.0.
 
 auditmcp scans MCP servers and agent configurations before deployment, then guards MCP `tools/call` at runtime with a signed policy, short-lived Ed25519 capabilities, a monotonic taint latch, a fail-closed stdio guard, and a signed hash-chain audit log. It works with OpenCode, Codex, DeepSeek Harness, Claude Code, and any other stdio MCP client.
 
 ## Start
 
 - [Project page](https://sushant-me.github.io/auditmcp/)
-- [Release v4.1.0](https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0)
+- [Release v4.2.0](https://github.com/sushant-me/auditmcp/releases/tag/v4.2.0)
 - [Call-layer guide](https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md)
 - [Any-client setup](https://github.com/sushant-me/auditmcp/blob/main/integrations/generic/README.md)
 - [Launch post](https://sushant-me.github.io/auditmcp/blog/call-layer.html)
@@ -16,11 +16,12 @@ auditmcp scans MCP servers and agent configurations before deployment, then guar
 
 - 30/30 attacks reach the tool without the call layer; 0/30 with it; 20/20 benign calls allowed; 50/50 valid audit chains.
 - 25/25 vulnerable targets detected, 0/15 critical benign findings, 40/40 policies validated.
-- 356 tests and a 100,000-check stress campaign.
+- 358 tests and a 100,000-check stress campaign.
+- Pure verification: 589 microseconds median, 1,017 microseconds p95; median proxy round trip 4.42 ms under host load.
 - The attack corpus is author-built and local. This is not an independent benchmark or a completeness claim.
 - The layer covers MCP `tools/call`, not native shell, file, or network tools.
-- Taint is per guard process and per server; cross-server lineage is an open gap.
-- The 4.0.1 core received an independent in-harness review with a final SHIP verdict. The 4.1.0 setup changes were tested but not separately reviewed.
+- Cross-server taint: guards in one session can share a signed, monotonic taint store (`--taint-store`). Tokens remain bound to one server; this is session-level lineage, not cross-agent delegation, and rollback needs an external checkpoint.
+- The 4.0.1 core received an independent in-harness review with a final SHIP verdict. The 4.1.0 setup and 4.2.0 cross-server changes were tested but not separately reviewed.
 
 ## Security and standards
 
@@ -31,7 +32,7 @@ auditmcp scans MCP servers and agent configurations before deployment, then guar
 ## Official MCP Registry demo
 
 - Name: `io.github.sushant-me/auditmcp-guard-demo`
-- Version: 4.1.0
+- Version: 4.2.0
 - Registry query: https://registry.modelcontextprotocol.io/v0/servers?search=io.github.sushant-me/auditmcp-guard-demo
-- MCP Bundle: https://github.com/sushant-me/auditmcp/releases/download/v4.1.0/auditmcp-guard-demo-4.1.0.mcpb
+- MCP Bundle: https://github.com/sushant-me/auditmcp/releases/download/v4.2.0/auditmcp-guard-demo-4.2.0.mcpb
 - Source and build steps: https://github.com/sushant-me/auditmcp/tree/main/mcpb

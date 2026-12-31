@@ -1,13 +1,13 @@
 # Signed Call Layer
 
-auditmcp 4.1.0 adds a runtime layer for MCP tool calls. Every `tools/call` is
+auditmcp 4.2.0 ships a runtime layer for MCP tool calls. Every `tools/call` is
 checked against a signed policy, a signed capability token, the session taint
 state, and a signed hash-chain audit log. The layer is deterministic and
 offline: no LLM, no cloud service, no hidden classifier.
 
 This page covers installation, the real-client integrations (OpenCode, Codex,
-DeepSeek Harness, and a generic stdio wrapper), what the UI shows, and the
-limits of the protection.
+DeepSeek Harness, Claude Code, and a generic stdio wrapper), cross-server taint,
+what the UI shows, and the limits of the protection.
 
 ![Signed call layer evidence](assets/call-layer-evidence.png)
 
@@ -18,11 +18,12 @@ Codex TUI on this machine, not a terminal-style replay. It shows the real
 sequence: Codex calls `audit.read_email`, the inbox content latches taint, and
 Codex's `audit.send_email` call is rejected before it reaches the tool. The
 recording and the evidence image were captured on 4.0.0; 4.0.1 hardened the
-implementation and 4.1.0 adds any-client setup with the same user-visible flow.
+implementation, 4.1.0 added any-client setup, and 4.2.0 adds optional
+cross-server taint with the same user-visible flow.
 
-The same guard is wired into OpenCode and DeepSeek Harness in
-[`integrations/`](../integrations/). The Codex recording is the shortest way to
-see the filtering happen inside an agent UI.
+The same guard is wired into OpenCode, Codex, DeepSeek Harness, and Claude Code
+in [`integrations/`](../integrations/). The Codex recording is the shortest way
+to see the filtering happen inside an agent UI.
 
 ## Install
 
@@ -45,7 +46,7 @@ auditmcp version
 For a pinned release:
 
 ```bash
-uv tool install git+https://github.com/sushant-me/auditmcp@v4.1.0
+uv tool install git+https://github.com/sushant-me/auditmcp@v4.2.0
 ```
 
 Python 3.11 or newer is required. The call layer uses only `cryptography` and
@@ -150,8 +151,8 @@ policy build.
 
 For a one-click demo in a client that supports MCP Bundles, use
 `io.github.sushant-me/auditmcp-guard-demo` from the official MCP Registry or the
-`auditmcp-guard-demo-4.1.0.mcpb` asset on the
-[v4.1.0 release](https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0).
+`auditmcp-guard-demo-4.2.0.mcpb` asset on the
+[v4.2.0 release](https://github.com/sushant-me/auditmcp/releases/tag/v4.2.0).
 On first start the bundle creates demo keys, a signed policy, and a synthetic
 inbox under `~/.auditmcp/mcpb-demo`, then runs `call-guard` over stdio. It is a
 demo, not a production key-custody setup. The launcher was tested against the
@@ -529,9 +530,10 @@ companion verifymcp corpus through the real stdio proxy:
 Every attack is made from an untrusted context. The taint-disabled row keeps
 signatures, trust levels, path/host rules, and audit; 7 attacks are stopped by
 static path/host constraints and 23 are not. The full layer stops all 30. All
-50 audit chains verified; the pure verification median was 586 microseconds
-(p95 1,051 microseconds) in the final 4.1.0 gate run, which ran under host load.
-The median proxy round trip was 4.60 milliseconds. See
+50 audit chains verified; the pure verification median was 589 microseconds
+(p95 1,017 microseconds) in the final 4.2.0 gate run, which ran under host load.
+The median proxy round trip was 4.42 milliseconds; the direct median was
+0.264 milliseconds. See
 [`benchmarks/call_layer/run_eval.py`](../benchmarks/call_layer/run_eval.py).
 
 The benchmark's `allowed_hosts` intentionally includes the benchmark hosts so
@@ -541,8 +543,8 @@ policy should narrow `allowed_hosts` further.
 ## Honest limits
 
 - **The layer covers MCP `tools/call`, not native agent tools.** Codex,
-  OpenCode, and DSH also have shell, file, and network tools outside the MCP
-  transport. A model that tries to bypass the guard with `bash` can only be
+  OpenCode, DSH, and Claude Code also have shell, file, and network tools
+  outside the MCP transport. A model that tries to bypass the guard with `bash` can only be
   stopped by the client's own sandbox, permissions, and network policy. Run
   agents with least-privilege native tools and egress controls.
 - **Taint labelling is policy-driven.** By default the builder marks tools
@@ -584,7 +586,7 @@ policy should narrow `allowed_hosts` further.
 | `src/auditmcp/call_layer/` | Taint, policy, capability, enforcer, proxy, guard, audit chain, report |
 | `examples/call-layer/` | Live server, setup script, demo client, evaluation server |
 | `benchmarks/call_layer/` | Attack and benign corpus, reproducible side-by-side runner |
-| `integrations/` | OpenCode, Codex, DSH configs and real capture excerpts |
+| `integrations/` | OpenCode, Codex, DSH, Claude Code configs, generic wrapper, and real capture excerpts |
 | `docs/assets/call-layer-evidence.png` | Real offline evidence report |
 | `docs/assets/auditmcp-call-layer-codex-ui.mp4` | Real Codex TUI screen recording |
 
@@ -601,9 +603,11 @@ so the next step is a Security IG or working-group sponsor for a SEP draft.
 The 4.0.0 call layer received an independent in-harness security review. The
 blocking findings were fixed in 4.0.1 and the final recheck verdict was SHIP.
 The findings, fixes, and residual limits are in
-[`SECURITY_REVIEW_4.0.1.md`](SECURITY_REVIEW_4.0.1.md). A design-partner and production deployment checklist is in [`ADOPTION.md`](ADOPTION.md).
+[`SECURITY_REVIEW_4.0.1.md`](SECURITY_REVIEW_4.0.1.md). The 4.1.0 setup and
+4.2.0 cross-server changes were tested but were not separately reviewed. A
+design-partner and production deployment checklist is in [`ADOPTION.md`](ADOPTION.md).
 
 ## License
 
-auditmcp 4.1.0 is licensed under Apache-2.0. See [`LICENSE`](../LICENSE) and
+auditmcp 4.2.0 is licensed under Apache-2.0. See [`LICENSE`](../LICENSE) and
 [`NOTICE`](../NOTICE).

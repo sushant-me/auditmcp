@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag that already holds auditmcp-guard-demo-4.1.0.mcpb"
+        description: "Release tag that already holds auditmcp-guard-demo-4.2.0.mcpb"
         required: true
-        default: "v4.1.0"
+        default: "v4.2.0"
 
 permissions:
   contents: read
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            --json assets --jq '.assets[].name' | grep -Fx 'auditmcp-guard-demo-4.1.0.mcpb'
+            --json assets --jq '.assets[].name' | grep -Fx 'auditmcp-guard-demo-4.2.0.mcpb'
 
       - name: Validate server.json
         run: ./mcp-publisher validate
