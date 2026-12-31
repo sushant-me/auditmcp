@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "audit": {
+      "command": "bash",
+      "args": [
+        "/home/you/auditmcp/integrations/call-guard-generic.sh"
+      ],
+      "env": {
+        "AUDITMCP_GUARD_ROOT": "/home/you/.auditmcp/guard",
+        "AUDITMCP_UPSTREAM_CMD": "npx -y @modelcontextprotocol/server-filesystem /home/you/project",
+        "AUDITMCP_WORKSPACE": "/home/you/project",
+        "AUDITMCP_SESSION_ID": "claude-code"
+      }
+    }
+  }
+}

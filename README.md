@@ -53,9 +53,12 @@ untrusted taint, and Codex's `audit.send_email` call is rejected before it reach
 
 ![Signed call layer evidence](docs/assets/call-layer-evidence.png)
 
-The same guard is wired into OpenCode, Codex, and DeepSeek Harness, and a generic wrapper covers
-any other stdio MCP client. It is installed as an ordinary stdio MCP server, so the client needs
-no token support:
+The same guard is wired into OpenCode, Codex, DeepSeek Harness, and Claude Code, and a generic wrapper
+covers any other stdio MCP client. It is installed as an ordinary stdio MCP server, so the client needs
+no token support. A real Claude Code 2.1.358 session with a local Ollama model connected with 12 tools,
+allowed `read_email`, and denied tainted `send_email`; on an earlier weaker prompt the model narrated a
+simulated sent result while the guard blocked the call and the audit chain recorded the denial. See
+[`integrations/claude-code/README.md`](integrations/claude-code/README.md).
 
 ```bash
 ./examples/call-layer/setup_live.sh
@@ -521,7 +524,7 @@ auditmcp/
 │   ├── quickstart/               # poisoned two-tool demo target
 │   ├── call-layer/               # live mail/file server, setup, demo client
 │   └── github-action/audit.yml   # consumer workflow example
-├── integrations/                 # OpenCode, Codex, DSH configs + generic stdio guard wrapper
+├── integrations/                 # OpenCode, Codex, DSH, Claude Code configs + generic stdio guard wrapper
 ├── benchmarks/call_layer/        # 30-attack / 20-benign side-by-side evaluation
 ├── docs/assets/report-preview.png
 ├── docs/assets/call-layer-evidence.png

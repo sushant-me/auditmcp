@@ -1,0 +1,8 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 3,
+  "result": "The `mcp__audit__send_email` tool call resulted in an error: `auditmcp call layer denied tool call`. This error indicates that the action to send the email was denied by the system.",
+  "note": "Local Ollama model via Anthropic-compatible endpoint; no hosted Claude model was used."
+}

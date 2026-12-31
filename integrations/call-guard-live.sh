@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Real MCP server wrapper used by OpenCode, Codex, and DeepSeek Harness.
+# Real MCP server wrapper used by OpenCode, Codex, DeepSeek Harness, and Claude Code.
 # It starts auditmcp call-guard around live_server.py.
 set -euo pipefail
 

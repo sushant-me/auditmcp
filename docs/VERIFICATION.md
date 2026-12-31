@@ -68,6 +68,7 @@ Stress campaign (40,000 tool-definition audits, 30,000 strict-JSON mutations,
 | HTML report | PASS - `report.html` emitted for the benign combined scan, content checked in the smoke step, `html_sha256` committed in the signed attestation, and tamper-tested in `tests/test_html_report.py` |
 | Generic wrapper and live quickstart | PASS - official `@modelcontextprotocol/server-filesystem` 2.6.0 with 18 tools: `read_text_file` allowed, `write_file` denied as `tainted_call_requires_fresh_token`, output absent, 5-entry audit chain valid; local functional check, not a production benchmark |
 | MCP Registry demo | PASS - `io.github.sushant-me/auditmcp-guard-demo` version 4.1.0 active in the official registry (API checked); MCPB manifest validated, bundled launcher passed a real stdio initialize/list/call sequence, and the release asset SHA-256 matches. The Claude Desktop one-click installer was not tested in this environment |
+| Claude Code integration | PASS - Claude Code CLI 2.1.358 with a local Ollama model connected to the guard over stdio with 12 tools; `read_email` allowed, tainted `send_email` denied, error reported, outbox empty, 5-entry chain valid. Local 7B model test, not a hosted Claude model benchmark; on an earlier weaker prompt the model narrated a simulated result while the guard still blocked the call |
 
 ## Independent review and resolution
 

@@ -260,7 +260,7 @@ auditmcp 4.1.0 implements this draft in `src/auditmcp/call_layer/` and ships:
 - a signed policy builder from a locked MCP catalog;
 - root capability minting and attenuation;
 - a fail-closed stdio proxy;
-- a `call-guard` adapter for OpenCode, Codex, and DeepSeek Harness;
+- a `call-guard` adapter for OpenCode, Codex, DeepSeek Harness, and Claude Code;
 - a signed hash chain and offline verifier;
 - a self-contained HTML evidence view;
 - a 30-attack, 20-benign side-by-side evaluation.

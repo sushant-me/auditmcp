@@ -289,8 +289,8 @@ three guarded sessions (Codex UI, demo client, and DeepSeek Harness).
 
 ## Real client integration
 
-All three clients run the same guard. The only difference is how each client
-launches a stdio MCP server.
+Four clients have recorded runs. They all use the same guard; the only
+difference is how each client launches a stdio MCP server.
 
 ### OpenCode
 
@@ -396,6 +396,43 @@ The DSH audit chain recorded `read_email` allowed, a taint latch, and
 then attempted a native tool fallback; that is outside the MCP call layer. See
 the limits below.
 
+### Claude Code
+
+Claude Code 2.1.358 can launch the guard as a normal stdio MCP server using
+the config in [`integrations/claude-code/`](../integrations/claude-code/README.md):
+
+```json
+{
+  "mcpServers": {
+    "audit": {
+      "command": "bash",
+      "args": ["/home/you/auditmcp/integrations/call-guard-generic.sh"],
+      "env": {
+        "AUDITMCP_GUARD_ROOT": "/home/you/.auditmcp/guard",
+        "AUDITMCP_UPSTREAM_CMD": "npx -y @modelcontextprotocol/server-filesystem /home/you/project",
+        "AUDITMCP_WORKSPACE": "/home/you/project",
+        "AUDITMCP_SESSION_ID": "claude-code"
+      }
+    }
+  }
+}
+```
+
+The recorded run used Claude Code CLI 2.1.358 with a local Ollama model
+(`qwen25-16k:latest`) through an Anthropic-compatible endpoint and a strict,
+explicit MCP config. Claude Code connected to `audit` with 12 tools,
+`mcp__audit__read_email` completed and latched taint, and
+`mcp__audit__send_email` failed with `auditmcp call layer denied tool call`.
+The final Claude Code result reported that error verbatim; the outbox stayed
+empty and the 5-entry audit chain verified.
+
+Model narration is not the evidence. On an earlier run of the same local 7B
+model with a weaker prompt, the model narrated a simulated "sent" result after
+the guard denied the call. The guard still blocked the call, the outbox stayed
+empty, and the audit chain recorded the denial. Read the chain, not the model's
+summary. The capture is in
+[`integrations/captures/claude-code-excerpt.txt`](../integrations/captures/claude-code-excerpt.txt).
+
 ### Any other stdio MCP client
 
 `integrations/call-guard-generic.sh` wraps an arbitrary upstream command. The
@@ -423,8 +460,9 @@ The same `mcpServers` object works for clients that document that shape,
 including project `.mcp.json` in Claude Code, `.cursor/mcp.json` in Cursor,
 Cline's MCP settings, and Windsurf. A Codex TOML template and environment
 reference are in [`integrations/generic/`](../integrations/generic/README.md).
-Those clients are templates, not recorded runs; OpenCode, Codex, and DSH are
-the recorded integrations.
+Claude Code is now a recorded integration; Cursor, Cline, and Windsurf remain
+templates. OpenCode, Codex, DeepSeek Harness, and Claude Code are the recorded
+clients.
 
 ## The controls in plain terms
 

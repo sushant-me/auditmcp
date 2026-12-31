@@ -6,7 +6,7 @@
 <title>auditmcp: signed, taint-aware call guard for MCP tool calls</title>
 <meta name="description" content="auditmcp audits MCP servers before deployment and guards every tool call with signed capabilities, taint tracking, a fail-closed proxy, and a signed audit chain.">
 <meta property="og:title" content="auditmcp: signed, taint-aware call guard for MCP">
-<meta property="og:description" content="30/30 attacks reach the tool without the layer. 0/30 with it. Real OpenCode, Codex, and DeepSeek Harness runs, plus a generic wrapper for any stdio MCP client.">
+<meta property="og:description" content="30/30 attacks reach the tool without the layer. 0/30 with it. Real OpenCode, Codex, DeepSeek Harness, and Claude Code runs, plus a generic wrapper for any stdio MCP client.">
 <meta property="og:image" content="assets/social-card.png">
 <meta property="og:type" content="website">
 <style>
@@ -110,7 +110,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
     <source src="assets/auditmcp-call-layer-codex-ui.mp4" type="video/mp4">
     Your browser does not support the video tag. <a href="assets/auditmcp-call-layer-codex-ui.mp4">Download the recording</a>.
   </video>
-  <div class="caption">Recorded on auditmcp 4.0.0. The same guard is wired into OpenCode 2.6.7 and DeepSeek Harness. 4.0.1 hardened the implementation; 4.1.0 adds any-client setup with the same user-visible flow.</div>
+  <div class="caption">Recorded on auditmcp 4.0.0. The same guard is wired into OpenCode 2.6.7, DeepSeek Harness, and Claude Code 2.1.358. 4.0.1 hardened the implementation; 4.1.0 adds any-client setup with the same user-visible flow.</div>
 </div></section>
 
 <section id="how"><div class="wrap">
@@ -139,7 +139,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
   <div class="grid g3" style="margin-top:20px">
     <div class="card"><div class="num green">30/30</div><p>Attacks reached the tool without the layer.</p></div>
     <div class="card"><div class="num green">0/30</div><p>Attacks reached the tool with the full layer.</p></div>
-    <div class="card"><div class="num blue">3+</div><p>Recorded real clients: OpenCode, Codex, DeepSeek Harness. Any stdio client can use the generic wrapper.</p></div>
+    <div class="card"><div class="num blue">4</div><p>Recorded real clients: OpenCode, Codex, DeepSeek Harness, Claude Code. Any stdio client can use the generic wrapper.</p></div>
   </div>
   <p class="small" style="margin-top:18px"><a href="assets/call-layer-evidence.png">Open the offline evidence UI screenshot</a> or <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">read the integration guide</a>.</p>
 </div></section>
@@ -171,7 +171,7 @@ audit chain: VALID (5 entries)</code></pre>
   </div>
   <p class="small" style="margin-top:18px"><strong>Press and media:</strong> <a href="assets/auditmcp-icon.png">logo</a>, <a href="assets/auditmcp-4.1.0-brief.pdf">one-page brief</a>, <a href="assets/auditmcp-call-layer-codex-ui.mp4">Codex UI recording</a>, <a href="assets/call-layer-evidence.png">offline evidence screenshot</a>, <a href="blog/call-layer.html">launch post</a>.</p>
   <p class="small" style="margin-top:18px"><strong>MCP Bundle demo:</strong> <code>io.github.sushant-me/auditmcp-guard-demo</code> is active in the <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.sushant-me/auditmcp-guard-demo">official MCP Registry</a> and attached to the <a href="https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0">v4.1.0 release</a>. The launcher passed a real MCP handshake; the Claude Desktop one-click installer was not tested here.</p>
-  <p class="small" style="margin-top:18px">Client configs: <a href="https://github.com/sushant-me/auditmcp/tree/main/integrations">OpenCode, Codex, DeepSeek Harness, and a generic wrapper</a>. Full guide: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">docs/CALL_LAYER.md</a>. Adoption checklist: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/ADOPTION.md">docs/ADOPTION.md</a>. One-page brief: <a href="assets/auditmcp-4.1.0-brief.pdf">PDF</a>. <a href="blog/call-layer.html">Read the launch post</a>.</p>
+  <p class="small" style="margin-top:18px">Client configs: <a href="https://github.com/sushant-me/auditmcp/tree/main/integrations">OpenCode, Codex, DeepSeek Harness, Claude Code, and a generic wrapper</a>. Full guide: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">docs/CALL_LAYER.md</a>. Adoption checklist: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/ADOPTION.md">docs/ADOPTION.md</a>. One-page brief: <a href="assets/auditmcp-4.1.0-brief.pdf">PDF</a>. <a href="blog/call-layer.html">Read the launch post</a>.</p>
 </div></section>
 
 <section id="standards"><div class="wrap">

@@ -84,8 +84,8 @@ AUDITMCP_WORKSPACE = "/home/you/project"
 AUDITMCP_SESSION_ID = "codex"
 ```
 
-These snippets follow each client's documented stdio command shape. Only
-OpenCode, Codex, and DeepSeek Harness have recorded runs in this repository;
+These snippets follow each client's documented stdio command shape. OpenCode,
+Codex, DeepSeek Harness, and Claude Code have recorded runs in this repository;
 the generic wrapper itself was verified with the MCP client below and the
 bundled live server. Open an issue if a client needs a config quirk.
 
@@ -113,3 +113,10 @@ allowed `read_text_file` on a test file, and then denied `write_file` with
 5-entry audit chain verified with the trusted audit public key. This is a
 local functional check on one server, not a production benchmark or a claim
 about other servers.
+
+Claude Code CLI 2.1.358 was also run against the guarded live demo with a
+local Ollama model. It connected to the guard, allowed `read_email`, denied the
+tainted `send_email`, reported the error, and left the outbox empty; the
+5-entry chain verified. The first run with a weaker prompt showed the model
+narrating a simulated result after the denial; the guard was unaffected. See
+[`integrations/claude-code/README.md`](../claude-code/README.md).

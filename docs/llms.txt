@@ -2,7 +2,7 @@
 
 > Deterministic MCP auditor and signed, taint-aware call guard for AI agent tool calls. Apache-2.0. Version 4.1.0.
 
-auditmcp scans MCP servers and agent configurations before deployment, then guards MCP `tools/call` at runtime with a signed policy, short-lived Ed25519 capabilities, a monotonic taint latch, a fail-closed stdio guard, and a signed hash-chain audit log. It works with OpenCode, Codex, DeepSeek Harness, and any other stdio MCP client.
+auditmcp scans MCP servers and agent configurations before deployment, then guards MCP `tools/call` at runtime with a signed policy, short-lived Ed25519 capabilities, a monotonic taint latch, a fail-closed stdio guard, and a signed hash-chain audit log. It works with OpenCode, Codex, DeepSeek Harness, Claude Code, and any other stdio MCP client.
 
 ## Start
 

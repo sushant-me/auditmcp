@@ -9,8 +9,8 @@ question that matters when an agent has just read an attacker-controlled email:
 > read?
 
 I built auditmcp 4.1.0 to answer that question mechanically. It is open source
-under Apache-2.0 and works with real OpenCode, Codex, and DeepSeek Harness
-sessions, plus any other stdio MCP client through a generic wrapper.
+under Apache-2.0 and works with real OpenCode, Codex, DeepSeek Harness, and
+Claude Code sessions, plus any other stdio MCP client through a generic wrapper.
 
 ## The problem in one demo
 
@@ -48,7 +48,7 @@ SHA-256; the only runtime dependency is `cryptography`. It works fully offline.
 
 ## Real clients, not just a mock
 
-I wired the same guard into three real clients:
+I wired the same guard into four real clients:
 
 - **OpenCode 2.6.7**: connected with `tools=12`; `read_email` allowed;
   `send_email` denied; the agent said no mail was sent.
@@ -56,6 +56,12 @@ I wired the same guard into three real clients:
   `Called audit.send_email` and `tool call failed for audit/send_email`.
 - **DeepSeek Harness**: `read_email` allowed, taint latch recorded,
   `send_email` denied.
+- **Claude Code 2.1.358**: connected with 12 tools through a local Ollama
+  model; `mcp__audit__read_email` allowed, tainted `mcp__audit__send_email`
+  denied, error reported verbatim, outbox empty. On an earlier weaker prompt,
+  the same model narrated a simulated "sent" result after the denial; the guard
+  still blocked it and the audit chain recorded the denial. Model narration is
+  not the evidence.
 
 The Codex TUI recording is a real screen capture, not a terminal-style replay.
 It is in the repository and linked from the README.
@@ -182,7 +188,7 @@ I will present a small runtime profile that binds a signed policy to the
 server's tool digest, mints short-lived Ed25519 capabilities per call, latches
 taint when untrusted output enters the session, and requires a fresh step-up
 token for tainted high-risk calls. A fail-closed stdio guard makes the profile
-usable from OpenCode, Codex, DeepSeek Harness, and any other stdio client
+usable from OpenCode, Codex, DeepSeek Harness, Claude Code, and any other stdio client
 without client changes. A signed hash-chain audit trail records every allow, deny, and taint latch.
 
 The talk includes a live Codex TUI demonstration and a reproducible 30-attack,

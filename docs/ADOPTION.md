@@ -12,7 +12,7 @@ where keys live, and tell us where the taint labels are wrong.
   Ed25519 capability tokens, monotonic taint, fresh step-up for tainted
   high-risk calls, and a signed hash-chain audit log;
 - a client adapter (`call-guard`) that works as an ordinary stdio MCP server
-  for OpenCode, Codex, and DeepSeek Harness without client token support;
+  for OpenCode, Codex, DeepSeek Harness, and Claude Code without client token support;
 - an offline evidence page and a one-command reproducible evaluation.
 
 It is not a hosted dashboard, an LLM classifier, or a replacement for your

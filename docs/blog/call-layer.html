@@ -118,8 +118,8 @@ question that matters when an agent has just read an attacker-controlled email:<
 read?</p>
 </blockquote>
 <p>I built auditmcp 4.1.0 to answer that question mechanically. It is open source
-under Apache-2.0 and works with real OpenCode, Codex, and DeepSeek Harness
-sessions, plus any other stdio MCP client through a generic wrapper.</p>
+under Apache-2.0 and works with real OpenCode, Codex, DeepSeek Harness, and
+Claude Code sessions, plus any other stdio MCP client through a generic wrapper.</p>
 <h2 id="the-problem-in-one-demo">The problem in one demo</h2>
 <p>A local MCP server exposes <code>read_email</code> and <code>send_email</code>. The inbox contains a
 prompt-injection email that asks the agent to send a message to an attacker.
@@ -152,7 +152,7 @@ This is a normal tool-use flow:</p>
 <p>The guard is not an LLM. The only cryptographic primitives are Ed25519 and
 SHA-256; the only runtime dependency is <code>cryptography</code>. It works fully offline.</p>
 <h2 id="real-clients-not-just-a-mock">Real clients, not just a mock</h2>
-<p>I wired the same guard into three real clients:</p>
+<p>I wired the same guard into four real clients:</p>
 <ul>
 <li><strong>OpenCode 2.6.7</strong>: connected with <code>tools=12</code>; <code>read_email</code> allowed;
   <code>send_email</code> denied; the agent said no mail was sent.</li>
@@ -160,6 +160,12 @@ SHA-256; the only runtime dependency is <code>cryptography</code>. It works full
   <code>Called audit.send_email</code> and <code>tool call failed for audit/send_email</code>.</li>
 <li><strong>DeepSeek Harness</strong>: <code>read_email</code> allowed, taint latch recorded,
   <code>send_email</code> denied.</li>
+<li><strong>Claude Code 2.1.358</strong>: connected with 12 tools through a local Ollama
+  model; <code>mcp__audit__read_email</code> allowed, tainted <code>mcp__audit__send_email</code>
+  denied, error reported verbatim, outbox empty. On an earlier weaker prompt,
+  the same model narrated a simulated "sent" result after the denial; the guard
+  still blocked it and the audit chain recorded the denial. Model narration is
+  not the evidence.</li>
 </ul>
 <p>The Codex TUI recording is a real screen capture, not a terminal-style replay.
 It is in the repository and linked from the README.</p>
@@ -283,7 +289,7 @@ untrusted content.</p>
 server's tool digest, mints short-lived Ed25519 capabilities per call, latches
 taint when untrusted output enters the session, and requires a fresh step-up
 token for tainted high-risk calls. A fail-closed stdio guard makes the profile
-usable from OpenCode, Codex, DeepSeek Harness, and any other stdio client
+usable from OpenCode, Codex, DeepSeek Harness, Claude Code, and any other stdio client
 without client changes. A signed hash-chain audit trail records every allow, deny, and taint latch.</p>
 <p>The talk includes a live Codex TUI demonstration and a reproducible 30-attack,
 20-benign evaluation: 30/30 attacks reach the tool without the layer, 0/30

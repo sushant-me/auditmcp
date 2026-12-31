@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Claude Code 2.1.358 integration template and a recorded local-model run:
+  `read_email` allowed, tainted `send_email` denied, outbox empty, audit chain
+  valid. A first run showed the local model narrating a simulated result after
+  the denial; the guard still blocked the call. The capture is in
+  `integrations/captures/claude-code-excerpt.txt`.
+- Launch post, media kit, AI Catalog, `llms.txt`, sitemap, and design-partner
+  issue template for distribution and adoption.
+
 ## 4.1.0 - 2026-12-31 (Any-client setup)
 
 Adoption features for the signed call layer. Token, taint, proxy, and audit
