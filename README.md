@@ -609,7 +609,8 @@ A star helps other MCP users find the project. More useful than a star: run
 `scripts/quickstart_guard.sh` on one real MCP server and open an issue with the
 taint label that was wrong, the benign workflow that broke, or the evidence
 that was hard to use. Design-partner details are in
-[`docs/ADOPTION.md`](docs/ADOPTION.md).
+[`docs/ADOPTION.md`](docs/ADOPTION.md); the one-page brief is
+[`docs/assets/auditmcp-4.1.0-brief.pdf`](docs/assets/auditmcp-4.1.0-brief.pdf).
 
 ## License
 
