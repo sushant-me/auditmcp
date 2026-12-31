@@ -4,6 +4,18 @@ This MCP Bundle runs a local demo of the auditmcp signed call layer. It exposes
 the 12-tool demo catalog, including `read_email` and `send_email`, through a
 guard that mints short-lived Ed25519 capabilities and latches taint.
 
+The demo is listed in the official MCP Registry as
+`io.github.sushant-me/auditmcp-guard-demo` (version 4.1.0, active):
+
+```bash
+curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=io.github.sushant-me/auditmcp-guard-demo'
+```
+
+The release asset is
+[`auditmcp-guard-demo-4.1.0.mcpb`](https://github.com/sushant-me/auditmcp/releases/download/v4.1.0/auditmcp-guard-demo-4.1.0.mcpb)
+with SHA-256
+`1a9c038a98053e568e8f188882356175721b86971525190c4aed7fe3f82fe543`.
+
 On first start it creates state under `~/.auditmcp/mcpb-demo`:
 
 - issuer and audit keys;
@@ -27,3 +39,24 @@ and the [adoption guide](https://github.com/sushant-me/auditmcp/blob/main/docs/A
 before using the guard on real infrastructure.
 
 Version 4.1.0 of the bundle installs auditmcp 4.1.0 from its GitHub tag.
+
+## Build and validate
+
+The bundle is a uv-runtime MCP Bundle: `pyproject.toml` installs `auditmcp`
+from the `v4.1.0` tag, and `src/server.py` prepares the demo state before
+executing `auditmcp call-guard`.
+
+```bash
+npm install --prefix /tmp/mcpb-tools @anthropic-ai/mcpb
+/tmp/mcpb-tools/node_modules/.bin/mcpb validate mcpb/manifest.json
+/tmp/mcpb-tools/node_modules/.bin/mcpb pack mcpb /tmp/auditmcp-guard-demo-4.1.0.mcpb
+sha256sum /tmp/auditmcp-guard-demo-4.1.0.mcpb
+```
+
+The launcher was tested over the MCP stdio handshake with a real
+`initialize` / `tools/list` / `tools/call` sequence: `read_email` was allowed,
+`send_email` was denied as `tainted_call_requires_fresh_token`, and the outbox
+stayed empty. The bundle was built, validated, packed, and downloaded back from
+the release with a matching SHA-256. The one-click Claude Desktop installer was
+not available in the build environment; that host-specific install flow is
+untested here.

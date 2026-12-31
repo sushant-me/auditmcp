@@ -49,6 +49,12 @@ keys under `~/.auditmcp/guard`, and prints the environment for
 and add `--untrusted-tool` for content-returning tools that the classifier
 misses.
 
+For a one-click demonstration in an MCP Bundle client, the
+`io.github.sushant-me/auditmcp-guard-demo` bundle is listed in the official MCP
+Registry and attached to the v4.1.0 release. It creates local demo state on
+first run and is not a production deployment. See
+[`mcpb/README.md`](../mcpb/README.md) for the checksum and build steps.
+
 The evaluation to reproduce:
 
 ```bash

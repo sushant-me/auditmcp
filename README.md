@@ -5,6 +5,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0f766e.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-123b55.svg)](https://www.python.org/)
 [![Website](https://img.shields.io/badge/website-auditmcp-0f766e.svg)](https://sushant-me.github.io/auditmcp/)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-auditmcp--guard--demo-0f766e.svg)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.sushant-me/auditmcp-guard-demo)
 
 **Deterministic, fail-closed pre-deployment security auditor for MCP servers and AI agent supply chains.**
 
@@ -82,6 +83,17 @@ Then point the client at `integrations/call-guard-generic.sh` with the printed e
 generic client templates and the `--untrusted-tool` taint override are documented in
 [`docs/CALL_LAYER.md`](docs/CALL_LAYER.md) and
 [`integrations/generic/README.md`](integrations/generic/README.md).
+
+### Try the MCP Bundle demo
+
+The demo is listed in the official MCP Registry as
+`io.github.sushant-me/auditmcp-guard-demo`. The
+[MCP Bundle](https://github.com/sushant-me/auditmcp/releases/download/v4.1.0/auditmcp-guard-demo-4.1.0.mcpb)
+creates local demo keys, a signed policy, and a synthetic inbox on first run, then starts the guard
+over stdio. Its launcher was verified against the real MCP handshake; the one-click installer in
+Claude Desktop was not available in this environment, so the bundle is built and validated but
+that host flow is untested. Source and build steps:
+[`mcpb/README.md`](mcpb/README.md).
 
 | Mode | Attacks that reached the tool | Benign calls allowed |
 |---|---:|---:|

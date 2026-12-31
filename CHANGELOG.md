@@ -22,6 +22,11 @@ verification semantics are unchanged from 4.0.1.
   closed.
 - Docs: generic client integration, an existing-server quickstart, and an
   updated adoption guide. `docs/CALL_LAYER.md` documents the new flags.
+- MCP Registry demo: `io.github.sushant-me/auditmcp-guard-demo` is listed in
+  the official MCP Registry as an MCP Bundle. The bundle runs the local
+  read_email/send_email demo over stdio; its launcher was tested with the real
+  MCP handshake and the release asset is checksummed. The Claude Desktop
+  one-click installer was not tested in this environment.
 
 ### Verification
 

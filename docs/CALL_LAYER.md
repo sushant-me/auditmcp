@@ -146,6 +146,19 @@ streamable-HTTP server. Live discovery signs the same canonical tools digest
 that `auditmcp lock` pins; a catalog change between the two calls fails the
 policy build.
 
+### MCP Bundle demo
+
+For a one-click demo in a client that supports MCP Bundles, use
+`io.github.sushant-me/auditmcp-guard-demo` from the official MCP Registry or the
+`auditmcp-guard-demo-4.1.0.mcpb` asset on the
+[v4.1.0 release](https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0).
+On first start the bundle creates demo keys, a signed policy, and a synthetic
+inbox under `~/.auditmcp/mcpb-demo`, then runs `call-guard` over stdio. It is a
+demo, not a production key-custody setup. The launcher was tested against the
+real MCP handshake and the bundle validates; the Claude Desktop one-click
+installer was not tested in this environment. See
+[`mcpb/README.md`](../mcpb/README.md).
+
 ## How it works
 
 ```
