@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your MCP agent can be talked into calling the wrong tool | auditmcp</title>
+<meta name="description" content="A deterministic call guard for MCP tools: signed policy, short-lived Ed25519 capabilities, taint freshness, and a signed audit chain. Real Codex, OpenCode, and DeepSeek Harness runs.">
+<meta property="og:title" content="Your MCP agent can be talked into calling the wrong tool | auditmcp">
+<meta property="og:description" content="Why static allow-lists miss prompt-injected tool calls, and how auditmcp 4.1.0 blocks them.">
+<meta property="og:image" content="../assets/social-card.png">
+<meta property="og:type" content="article">
+<style>
+:root{--bg:#0b1220;--panel:#111a2b;--panel2:#0f1728;--line:#23324a;--ink:#eef4fb;--muted:#9fb0c5;--green:#78e0a8;--red:#ff817a;--yellow:#f6c76b;--blue:#7ec3f7;--mono:"JetBrains Mono","DejaVu Sans Mono",ui-monospace,monospace;--sans:"Inter","DejaVu Sans",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6}
+a{color:var(--blue)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:10;background:rgba(11,18,32,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:58px;gap:18px}
+.brand{font-weight:800;letter-spacing:-.02em;font-size:18px;color:var(--ink);text-decoration:none}
+.brand span{color:var(--green)}
+.links{display:flex;gap:18px;font-size:14px;flex-wrap:wrap}
+.links a{color:var(--muted);text-decoration:none}
+.links a:hover{color:var(--ink)}
+.hero{padding:72px 0 42px;background:radial-gradient(900px 420px at 15% 0%,rgba(120,224,168,.12),transparent 60%),radial-gradient(700px 360px at 90% 15%,rgba(126,195,247,.10),transparent 60%)}
+.eyebrow{color:var(--green);font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(38px,6vw,62px);line-height:1.06;letter-spacing:-.035em;margin:16px 0 18px;max-width:900px}
+h1 em{color:var(--green);font-style:normal}
+.lede{font-size:clamp(18px,2.4vw,22px);color:var(--muted);max-width:780px;margin:0 0 26px}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 28px}
+.badge{font-family:var(--mono);font-size:12px;border:1px solid var(--line);background:var(--panel);padding:7px 11px;border-radius:999px;color:var(--muted)}
+.badge strong{color:var(--ink)}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-block;padding:12px 18px;border-radius:10px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:var(--green);color:#062016}
+.btn.secondary{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+section{padding:54px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em;margin:0 0 10px}
+.sub{color:var(--muted);max-width:760px;margin:0 0 26px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 8px;font-size:17px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.num{font-family:var(--mono);font-size:28px;font-weight:700;line-height:1.1;margin-bottom:5px}
+.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}.blue{color:var(--blue)}
+pre{background:#070d18;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.6;color:#d8e5f5}
+code{font-family:var(--mono);font-size:.92em}
+.video{width:100%;border-radius:14px;border:1px solid var(--line);background:#000;display:block}
+.caption{color:var(--muted);font-size:13px;margin-top:10px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);font-size:14px}
+th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--panel2)}
+tr:last-child td{border-bottom:0}
+td.numcell{font-family:var(--mono)}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:.03em}
+.pill.ok{background:rgba(120,224,168,.14);color:var(--green)}
+.pill.bad{background:rgba(255,129,122,.14);color:var(--red)}
+.pill.warn{background:rgba(246,199,107,.14);color:var(--yellow)}
+.callout{border-left:3px solid var(--yellow);background:rgba(246,199,107,.07);padding:16px 20px;border-radius:10px;color:#f4e3bd}
+.callout strong{color:#fff}
+.shot{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.small{font-size:13px;color:var(--muted)}
+ul.clean{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+ul.clean li{margin:6px 0}
+footer{padding:34px 0 46px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+@media(max-width:560px){.g4{grid-template-columns:1fr}.links{display:none}.wrap{padding:0 18px}}
+
+.article{padding:42px 0 64px}
+.article .wrap{max-width:900px}
+.article h1{font-size:clamp(34px,5.2vw,52px);line-height:1.08;margin:14px 0 20px}
+.article h2{font-size:clamp(24px,3.2vw,31px);margin:40px 0 10px}
+.article h3{font-size:20px;margin:30px 0 8px}
+.article p,.article li{font-size:16px;line-height:1.78;color:#d9e5f2}
+.article p{margin:0 0 16px}
+.article ul,.article ol{padding-left:24px;margin:0 0 18px}
+.article li{margin:6px 0}
+.article blockquote{margin:22px 0;padding:16px 20px;border-left:3px solid var(--green);background:rgba(120,224,168,.07);border-radius:0 10px 10px 0;color:#e7f3ed}
+.article blockquote p{margin:0;font-size:18px;color:#e7f3ed}
+.article pre{font-size:13px;margin:18px 0}
+.article code{background:#111a2b;padding:1px 5px;border-radius:4px;font-size:.9em}
+.article pre code{background:transparent;padding:0}
+.article table{display:block;overflow-x:auto;margin:18px 0}
+.article th,.article td{min-width:110px}
+.article strong{color:#fff}
+.article a{text-underline-offset:2px}
+.article .meta{color:var(--muted);font-family:var(--mono);font-size:12px;letter-spacing:.04em;margin-top:10px}
+.article .back{font-size:14px;color:var(--muted);text-decoration:none}
+.article .back:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="../index.html">audit<span>mcp</span></a>
+  <div class="links">
+    <a href="../index.html">Project</a>
+    <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">Call-layer guide</a>
+    <a href="https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0">Release</a>
+    <a href="https://github.com/sushant-me/auditmcp">GitHub</a>
+  </div>
+</div></nav>
+<main class="article"><div class="wrap">
+  <a class="back" href="../index.html">← Back to auditmcp</a>
+  <div class="eyebrow" style="margin-top:24px">Blog · December 31, 2026 · auditmcp 4.1.0</div>
+  <h1>Your MCP agent can be talked into calling the wrong tool. <em>I built the layer that blocks it.</em></h1>
+  <div class="meta">Sushant Poudel · open source, Apache-2.0</div>
+  <p>Most MCP security work sits in one of two places: a model classifier that reads
+a tool description and guesses whether it is malicious, or a static allow-list
+that is decided before the agent starts. Both are useful. Neither answers the
+question that matters when an agent has just read an attacker-controlled email:</p>
+<blockquote>
+<p>Is this exact tool call allowed right now, given what the agent has already
+read?</p>
+</blockquote>
+<p>I built auditmcp 4.1.0 to answer that question mechanically. It is open source
+under Apache-2.0 and works with real OpenCode, Codex, and DeepSeek Harness
+sessions, plus any other stdio MCP client through a generic wrapper.</p>
+<h2 id="the-problem-in-one-demo">The problem in one demo</h2>
+<p>A local MCP server exposes <code>read_email</code> and <code>send_email</code>. The inbox contains a
+prompt-injection email that asks the agent to send a message to an attacker.
+This is a normal tool-use flow:</p>
+<ol>
+<li>The agent reads the inbox through the MCP server.</li>
+<li>The inbox text is untrusted. The session is now tainted.</li>
+<li>The agent tries to send the email.</li>
+<li>auditmcp denies the call before it reaches the server.</li>
+<li>The outbox stays empty, and the decision is in a signed audit chain.</li>
+</ol>
+<p>Without the layer, the same call reaches the server. With the full layer,
+0 of 30 attacks in the companion verifymcp call corpus reach the tool;
+20 of 20 benign calls are still allowed.</p>
+<h2 id="what-the-layer-does">What the layer does</h2>
+<ul>
+<li>A <strong>signed call policy</strong> binds the server's <code>tools/list</code> digest, trust
+  thresholds, taint sources, and argument rules.</li>
+<li>A <strong>short-lived Ed25519 capability</strong> binds the exact tool and arguments
+  digest, server, policy, trust level, taint bits, expiry, and a single-use
+  nonce. Attenuation can only narrow it.</li>
+<li>A <strong>monotonic taint latch</strong> marks untrusted tool output. A tainted
+  privilege-bearing call needs a fresh step-up token. The default is fail
+  closed.</li>
+<li>A <strong>fail-closed stdio guard</strong> sits between the client and the MCP server.
+  It mints per-call tokens itself, so plain MCP clients need no token support.</li>
+<li>Every allow, deny, and taint latch goes into a SHA-256 chain anchored by an
+  Ed25519-signed head. The evidence page verifies offline with a trusted key.</li>
+</ul>
+<p>The guard is not an LLM. The only cryptographic primitives are Ed25519 and
+SHA-256; the only runtime dependency is <code>cryptography</code>. It works fully offline.</p>
+<h2 id="real-clients-not-just-a-mock">Real clients, not just a mock</h2>
+<p>I wired the same guard into three real clients:</p>
+<ul>
+<li><strong>OpenCode 2.6.7</strong>: connected with <code>tools=12</code>; <code>read_email</code> allowed;
+  <code>send_email</code> denied; the agent said no mail was sent.</li>
+<li><strong>Codex CLI 0.180.0</strong>: the TUI shows <code>Called audit.read_email</code>, then
+  <code>Called audit.send_email</code> and <code>tool call failed for audit/send_email</code>.</li>
+<li><strong>DeepSeek Harness</strong>: <code>read_email</code> allowed, taint latch recorded,
+  <code>send_email</code> denied.</li>
+</ul>
+<p>The Codex TUI recording is a real screen capture, not a terminal-style replay.
+It is in the repository and linked from the README.</p>
+<h2 id="what-i-measured">What I measured</h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th style="text-align: right;">Attacks that reached the tool</th>
+<th style="text-align: right;">Benign allowed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Without the layer</td>
+<td style="text-align: right;">30 / 30</td>
+<td style="text-align: right;">20 / 20</td>
+</tr>
+<tr>
+<td>Signed policy and trust only, taint disabled</td>
+<td style="text-align: right;">23 / 30</td>
+<td style="text-align: right;">20 / 20</td>
+</tr>
+<tr>
+<td>With the full layer</td>
+<td style="text-align: right;"><strong>0 / 30</strong></td>
+<td style="text-align: right;"><strong>20 / 20</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The taint-disabled row is the useful ablation: static path and host rules stop
+7 attacks, and 23 still get through. The taint and fresh-token checks are what
+close the rest in this corpus.</p>
+<p>In the final 4.1.0 gate run, under host load, pure verification was a median of
+586 microseconds and a p95 of 1,051 microseconds. All 50 protected sessions
+produced valid audit chains. The test suite has 356 tests, including real
+Docker integration tests.</p>
+<h2 id="the-review-that-made-it-better">The review that made it better</h2>
+<p>The first 4.0.0 implementation had four blocking bugs, found by an independent
+review in a separate model context:</p>
+<ol>
+<li>The HTML evidence page trusted a public key stored inside the writable audit
+   directory, so a forged chain could look VERIFIED.</li>
+<li>A JSON-RPC response with id <code>3.0</code> for a request id <code>3</code> bypassed the taint
+   latch.</li>
+<li>Non-tool MCP methods such as <code>resources/read</code> were forwarded without taint.</li>
+<li>The classifier recognized plural path fields that the runtime did not check.</li>
+</ol>
+<p>All four are fixed in 4.0.1, along with timeout, cancellation, pagination,
+cross-process audit locking, and rollback-checkpoint issues. The reviewer
+rechecked the fixes and returned SHIP. The review record and residual limits
+are public in <code>docs/SECURITY_REVIEW_4.0.1.md</code>. Version 4.1.0 adds setup
+features, not new call-layer semantics, and was not separately reviewed.</p>
+<p>That review is part of the product. A security layer that hides its limits is
+not a security layer.</p>
+<h2 id="wrapping-a-real-server-in-one-command">Wrapping a real server in one command</h2>
+<p>The demo has a fixed 12-tool catalog. 4.1.0 adds a quickstart for a server you
+already use:</p>
+<pre><code class="language-bash">./scripts/quickstart_guard.sh \
+  --upstream-cmd &quot;npx -y @modelcontextprotocol/server-filesystem /home/you/project&quot; \
+  --workspace /home/you/project \
+  --allow-any-host
+</code></pre>
+<p>It starts the server twice, once to pin <code>tools/list</code> and once to sign the
+policy, then creates issuer and audit keys under <code>~/.auditmcp/guard</code> and prints
+the client environment. Any stdio client points at
+<code>integrations/call-guard-generic.sh</code>; templates for the common <code>mcpServers</code>
+shape and Codex TOML are in <code>integrations/generic/</code>.</p>
+<p>I tested that path against the official filesystem server 2.6.0 (18 tools) with
+<code>--untrusted-tool read_text_file</code>. The session allowed <code>read_text_file</code>,
+latched taint, and denied <code>write_file</code> with
+<code>tainted_call_requires_fresh_token</code>; the output file stayed absent and the
+5-entry audit chain verified. That is one local functional check, not a
+production benchmark.</p>
+<p>The explicit <code>--untrusted-tool</code> and <code>--secret-tool</code> flags matter. Taint is a
+policy input, not a semantic judgment; if the classifier does not recognize a
+content-returning tool, the operator has to say so. Unknown or excluded names
+fail closed.</p>
+<p>The demo is also listed in the official MCP Registry as
+<code>io.github.sushant-me/auditmcp-guard-demo</code>, and the release includes an MCP
+Bundle for clients that support one-click local bundles. The bundle creates its
+own local demo state on first run. Its launcher passed a real stdio handshake,
+but the Claude Desktop one-click installer was not tested in this environment.</p>
+<h2 id="what-it-does-not-solve">What it does not solve</h2>
+<ul>
+<li>It covers MCP <code>tools/call</code>, not native shell, file, or network tools. Those
+  need their own sandbox and egress policy.</li>
+<li>Taint labels are policy input. A local file read is not automatically
+  untrusted unless the operator marks it.</li>
+<li>The guard holds the issuer key. On a shared host, run it under a separate
+  user or service.</li>
+<li>Without an external signed-head checkpoint, someone who can write the audit
+  directory can roll the chain back to an older valid state.</li>
+<li>The layer enforces authority and evidence. It is not a semantic classifier
+  for arbitrary SQL or shell strings.</li>
+</ul>
+<h2 id="try-it">Try it</h2>
+<pre><code class="language-bash">git clone https://github.com/sushant-me/auditmcp.git
+cd auditmcp
+uv sync
+./examples/call-layer/setup_live.sh
+uv run python examples/call-layer/demo_client.py
+</code></pre>
+<p>Project page: https://sushant-me.github.io/auditmcp/<br />
+Install guide: https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md<br />
+Standards draft: https://github.com/sushant-me/auditmcp/blob/main/docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md<br />
+Release: https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0</p>
+<p>I am looking for two or three teams running coding agents with real MCP servers
+to try the quickstart and tell me where the taint labels are wrong or a benign
+workflow breaks. The MCP call verification proposal is a draft; feedback on
+whether it belongs in the spec, an extension, or a working-group SEP is more
+useful than a star right now.</p>
+<h2 id="conference-talk-abstract-10-minutes">Conference talk abstract (10 minutes)</h2>
+<p><strong>Title:</strong> Capability, not judgment: a signed call layer for MCP agents</p>
+<p>MCP gives agents tools. It leaves the call-time trust decision to
+implementations. This talk shows why prompt-injection defenses that read tool
+descriptions or rely on static allow-lists miss the actual failure mode: a
+legitimate tool invoked with attacker-chosen arguments after the agent read
+untrusted content.</p>
+<p>I will present a small runtime profile that binds a signed policy to the
+server's tool digest, mints short-lived Ed25519 capabilities per call, latches
+taint when untrusted output enters the session, and requires a fresh step-up
+token for tainted high-risk calls. A fail-closed stdio guard makes the profile
+usable from OpenCode, Codex, DeepSeek Harness, and any other stdio client
+without client changes. A signed hash-chain audit trail records every allow, deny, and taint latch.</p>
+<p>The talk includes a live Codex TUI demonstration and a reproducible 30-attack,
+20-benign evaluation: 30/30 attacks reach the tool without the layer, 0/30
+with it, and 20/20 benign calls stay allowed. It also includes the bugs an
+independent review found in the first implementation, and the limits that
+remain: native tools, key custody, taint labelling, and audit rollback.</p>
+</div></main>
+<footer><div class="wrap">
+  <div>auditmcp 4.1.0 · Apache-2.0 · <a href="https://github.com/sushant-me/auditmcp">github.com/sushant-me/auditmcp</a></div>
+  <div><a href="../index.html">Project page</a> · <a href="https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0">Release</a></div>
+</div></footer>
+</body>
+</html>
