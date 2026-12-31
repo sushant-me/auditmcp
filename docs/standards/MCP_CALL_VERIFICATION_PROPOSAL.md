@@ -284,3 +284,7 @@ uv run pytest -q tests/test_call_layer.py
 4. Should the spec define a standard denial-reason registry?
 5. How should a remote signer expose the capability-minting interface without
    making the guard dependent on a network service?
+6. How should taint lineage cross server boundaries when a client uses several
+   MCP servers? A shared signed taint store keyed by session/subject and a
+   taint summary inside the capability chain are both plausible; the current
+   implementation is per guard/server.

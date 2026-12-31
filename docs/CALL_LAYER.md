@@ -526,6 +526,13 @@ policy should narrow `allowed_hosts` further.
 - **Semantic checks are the policy author's job.** The layer enforces graph
   rules, binding, taint, and signed argument constraints. It is not a content
   classifier for arbitrary SQL or shell strings.
+- **Taint is per guard process, not yet cross-server.** A token is bound to one
+  server and one policy. If a client uses two independent guards for two MCP
+  servers, taint latched in one is not visible to the other. Cross-server taint
+  (the plan's T4 target) is an open design item; see
+  [`SPEC.md`](../SPEC.md#14-cross-server-taint-open-gap). Until it lands, use
+  one guard in front of a multiplexed server or accept per-server taint.
+
 - **Local model quality varies.** The guard either allows or denies the call;
   it does not force a model to select the right tool. Use a model with reliable
   tool calling for production.

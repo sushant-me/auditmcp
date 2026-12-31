@@ -467,7 +467,7 @@ taint gate, not a formal proof of an arbitrary process.
 
 ## 12. Real-Client Adapter (`call-guard`)
 
-OpenCode, Codex, and DeepSeek Harness speak plain MCP and do not attach
+OpenCode, Codex, DeepSeek Harness, and Claude Code speak plain MCP and do not attach
 `_meta["auditmcp/capability"]`. `auditmcp call-guard` makes the layer usable
 without client changes:
 
@@ -533,6 +533,35 @@ The evaluation measures:
 `benchmarks/call_layer/run_eval.py` records raw timings and the with/without
 matrix in JSON so the claims can be reproduced. The side-by-side run stops
 30/30 attacks without the layer, 23/30 with taint disabled, and 0/30 with the
-full layer, while allowing 20/20 benign calls. Real OpenCode, Codex, and DSH
+full layer, while allowing 20/20 benign calls. Real OpenCode, Codex, DSH, and Claude Code
 sessions are captured in `integrations/captures/`; the Codex TUI screen
 recording is `docs/assets/auditmcp-call-layer-codex-ui.mp4`.
+
+## 14. Cross-Server Taint (Open Gap)
+
+The 4.1.0 implementation keeps taint in the guard process for one upstream
+server, and every capability token is bound to one server and one policy. If a
+client launches two independent guards for two MCP servers, taint latched in
+server A is not visible to server B. That is a real gap against the original
+plan's T4 (cross-server chain) target.
+
+A future extension can add a signed, monotonic taint store keyed by session and
+subject, shared by the guards in that session. Each guard would import the
+store before minting, latch new bits into it under a cross-process lock, and
+record the import in its own chain. The store would complement, not replace,
+the per-call token: the token still carries the taint bits, the store carries
+the session-level lineage.
+
+Open design questions:
+
+1. Should the lineage be a shared store with a signed generation, or a taint
+   summary carried in the capability chain?
+2. How should the store detect suffix rollback without an external checkpoint?
+3. What is the subject boundary when two agents share a gateway but must not
+   share taint?
+4. Should a server be able to declare a taint source to the guard, or is that
+   always host policy?
+
+Until this is implemented, a deployment that needs cross-server taint must keep
+one guard in front of a multiplexed server or accept per-server taint. Do not
+read the 4.1.0 token binding as cross-server delegation.
