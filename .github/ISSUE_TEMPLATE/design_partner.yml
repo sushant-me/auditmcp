@@ -1,0 +1,72 @@
+name: Design-partner review
+description: Report where the call guard's taint labels, denial behavior, or evidence failed on a real MCP workflow.
+title: "design partner: "
+labels: ["design-partner"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for running the guard on a real server. Do not paste secrets, production
+        logs, or unredacted host paths. If you cannot share a policy or audit entry,
+        describe the shape and the denial reason instead.
+  - type: input
+    id: server
+    attributes:
+      label: MCP server and tool
+      description: Server name/version and the tool involved, if you can share it.
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Client and model
+      description: For example Claude Code, Codex, Cursor, Cline, OpenCode, or a custom client, plus the model version.
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: What went wrong
+      options:
+        - A taint label was missing or wrong
+        - A benign workflow was denied
+        - A real attack was allowed
+        - The audit evidence was hard to use
+        - The quickstart or wrapper failed
+        - A policy was hard to author or review
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened
+      description: Include the exact denial reason or decision, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: policy
+    attributes:
+      label: Policy or rule shape (optional)
+      description: Redact keys and secrets. A list of tool rules and argument rules is enough.
+      render: json
+  - type: textarea
+    id: audit
+    attributes:
+      label: Audit evidence (optional)
+      description: Redact host paths. A decision reason and sequence number are enough to start.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: auditmcp version
+      placeholder: "4.1.0"
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: I removed secrets and unredacted production data from this report.
+          required: true

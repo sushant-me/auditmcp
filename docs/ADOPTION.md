@@ -119,9 +119,10 @@ truncate the suffix.
 
 ## Feedback we want
 
-Open an issue with the tool/workflow, the client and model version, the policy
-snippet, and the audit entry that looked wrong. We are especially interested in
-taint classification misses, false denials on benign workflows, and client
+Open a [design-partner review](https://github.com/sushant-me/auditmcp/issues/new?template=design_partner.yml)
+with the tool/workflow, the client and model version, the policy snippet, and
+the audit entry that looked wrong. We are especially interested in taint
+classification misses, false denials on benign workflows, and client
 compatibility issues. Do not post unredacted secrets or production logs.
 
 The formal threat model is in [`SPEC.md`](../SPEC.md), the integration guide is
