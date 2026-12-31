@@ -1,0 +1,107 @@
+# Design-partner and production adoption guide
+
+This page is for a security team considering the auditmcp signed call layer on
+a real coding-agent workflow. It is intentionally short: run the demo, decide
+where keys live, and tell us where the taint labels are wrong.
+
+## What you get
+
+- a pre-deployment audit of an MCP server, lockfile, agent config, and
+  sandbox boundary, with SARIF and a signed attestation;
+- a runtime guard for MCP `tools/call` with a signed call policy, short-lived
+  Ed25519 capability tokens, monotonic taint, fresh step-up for tainted
+  high-risk calls, and a signed hash-chain audit log;
+- a client adapter (`call-guard`) that works as an ordinary stdio MCP server
+  for OpenCode, Codex, and DeepSeek Harness without client token support;
+- an offline evidence page and a one-command reproducible evaluation.
+
+It is not a hosted dashboard, an LLM classifier, or a replacement for your
+agent sandbox and network egress policy.
+
+## 20-minute evaluation
+
+```bash
+git clone https://github.com/sushant-me/auditmcp.git
+cd auditmcp
+uv sync
+./examples/call-layer/setup_live.sh
+uv run python examples/call-layer/demo_client.py
+```
+
+Then point one real client at `integrations/call_guard_live.py` (or your own
+server wrapper). The live demo uses a real local mail/file server and a
+synthetic inbox; no external network or third-party production server is
+contacted.
+
+The evaluation to reproduce:
+
+```bash
+uv run python benchmarks/call_layer/run_eval.py
+uv run pytest -q tests/test_call_layer.py
+```
+
+Expected: 30/30 attacks reach the tool without the layer, 23/30 with taint
+disabled, 0/30 with the full layer, 20/20 benign calls allowed, 50/50 valid
+audit chains.
+
+## Production deployment shape
+
+| Role | Where it should run | What it holds |
+|---|---|---|
+| Agent / MCP client | Existing coding-agent host | No issuer or audit private key |
+| `call-guard` | Between client and MCP server, ideally a separate service/user | Issuer private key and audit private key, or a signing interface |
+| Policy issuer | Offline or a controlled signer | Issuer private key; signs call policies and root capabilities |
+| Audit sink | Outside the agent-writable directory | Signed head checkpoints for rollback detection |
+
+The demo puts keys under `$HOME/auditmcp-demo/keys` so it can run in one
+command. That is not the recommended production custody model. The guard reads
+key files today; for a shared or hostile host, run it under a different Unix
+user or replace the file loader with a remote signer. The issuer key is the
+root of trust: anyone who can read it can mint capabilities.
+
+Keep a copy of `head.json` (or its count and last hash) outside the audit
+directory and verify with `--checkpoint`. Without an external checkpoint, a
+host that can write the audit directory can restore an older signed head and
+truncate the suffix.
+
+## Security boundary checklist
+
+- [ ] Agent native shell, file, and network tools are sandboxed and
+      egress-controlled separately from the MCP guard.
+- [ ] MCP servers are reached only through the guard; the client cannot spawn
+      the upstream directly.
+- [ ] Issuer and audit private keys are not readable by the agent process.
+- [ ] Policy `allowed_hosts`, `path_prefixes`, `max_amount`, and `max_bytes`
+      are reviewed for the actual server.
+- [ ] Taint sources match the server's semantics. The builder marks tools
+      classified as untrusted; mark local file reads or other content sources
+      explicitly if your threat model treats their output as hostile.
+- [ ] The approval command, if used, is specific to the tool and arguments
+      digest and is not an unconditional allow.
+- [ ] `call-verify-chain --public-key KEY --checkpoint HEAD` is run with a
+      trusted key and an external head checkpoint.
+- [ ] Client version and model behavior are recorded; local 7B models may fail
+      to select tools even when the guard is correct.
+
+## Known limits
+
+- The layer covers MCP `tools/call`. Resources, prompts, sampling, elicitation,
+  and unknown methods are denied by default; paginated `tools/list` is rejected.
+- The server `tools/list` digest is verified at session start and on every
+  client listing, not by a hidden probe before every call.
+- The guard does not semantically inspect arbitrary SQL or shell payloads.
+- The layer is not a formal proof; an allowed argument can still be dangerous
+  if the signed policy permits it.
+- `call-guard` is an adapter, not a sandbox. A compromised host that can
+  rewrite code or read keys is outside its boundary.
+
+## Feedback we want
+
+Open an issue with the tool/workflow, the client and model version, the policy
+snippet, and the audit entry that looked wrong. We are especially interested in
+taint classification misses, false denials on benign workflows, and client
+compatibility issues. Do not post unredacted secrets or production logs.
+
+The formal threat model is in [`SPEC.md`](../SPEC.md), the integration guide is
+in [`CALL_LAYER.md`](CALL_LAYER.md), and the independent review is in
+[`SECURITY_REVIEW_4.0.1.md`](SECURITY_REVIEW_4.0.1.md).

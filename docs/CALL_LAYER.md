@@ -417,7 +417,7 @@ so the next step is a Security IG or working-group sponsor for a SEP draft.
 The 4.0.0 call layer received an independent in-harness security review. The
 blocking findings were fixed in 4.0.1 and the final recheck verdict was SHIP.
 The findings, fixes, and residual limits are in
-[`SECURITY_REVIEW_4.0.1.md`](SECURITY_REVIEW_4.0.1.md).
+[`SECURITY_REVIEW_4.0.1.md`](SECURITY_REVIEW_4.0.1.md). A design-partner and production deployment checklist is in [`ADOPTION.md`](ADOPTION.md).
 
 ## License
 

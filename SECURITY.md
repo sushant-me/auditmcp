@@ -9,7 +9,7 @@ repository's private security advisory channel, with:
 - affected version/commit,
 - reproduction steps or a minimal target fixture,
 - impact and whether the issue is in the scanner, rules, sandbox, policy
-  compiler, or CI action,
+  compiler, signed call layer, audit evidence, client adapter, or CI action,
 - any suggested remediation.
 
 Please allow reasonable time for triage and a fix before public disclosure.
@@ -23,6 +23,9 @@ In scope:
 - fail-open paths in parsing, locking, policy compilation, or exit codes,
 - sandbox containment weaknesses relative to the documented threat model,
 - signature/attestation verification flaws,
+- capability-token or attenuation bypasses, taint-latch bypasses, policy or
+  tools-digest binding bypasses, argument-rule bypasses, audit-chain rollback
+  or forgery, and fail-open behavior in the call guard/proxy,
 - SARIF or report content leaks (secrets, host paths),
 - CI/CD action command injection, secret exposure, or artifact leakage.
 
@@ -31,7 +34,10 @@ Out of scope:
 - vulnerabilities in third-party dependencies that have no auditmcp-specific
   exploit path (report upstream, then notify us if it affects us),
 - host kernel or Docker daemon compromise,
-- attacks requiring an already-compromised signing key or operator machine,
+- attacks requiring an already-compromised issuer/audit signing key or operator
+  machine; the signed call layer assumes trusted issuer and audit keys,
+- native agent tools outside the MCP transport; the call layer protects
+  `tools/call` and does not sandbox bash, direct file, or direct network tools,
 - intentionally vulnerable benchmark fixtures themselves.
 
 ## Security design summary
@@ -54,6 +60,10 @@ Out of scope:
 
 | Version | Status |
 |---|---|
+| 4.0.x | Supported |
 | 3.1.x | Supported |
 | 3.0.x | Supported until 3.2.0 |
 | < 3.0 | Not released / unsupported |
+
+The 4.0.1 call layer was hardened after an independent review; the findings,
+fixes, and residual limits are in `docs/SECURITY_REVIEW_4.0.1.md`.
