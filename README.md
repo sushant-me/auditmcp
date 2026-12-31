@@ -4,6 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/sushant-me/auditmcp)](https://github.com/sushant-me/auditmcp/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0f766e.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-123b55.svg)](https://www.python.org/)
+[![Website](https://img.shields.io/badge/website-auditmcp-0f766e.svg)](https://sushant-me.github.io/auditmcp/)
 
 **Deterministic, fail-closed pre-deployment security auditor for MCP servers and AI agent supply chains.**
 
