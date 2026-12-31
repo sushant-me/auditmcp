@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auditmcp: signed, taint-aware call guard for MCP tool calls</title>
+<meta name="description" content="auditmcp audits MCP servers before deployment and guards every tool call with signed capabilities, taint tracking, a fail-closed proxy, and a signed audit chain.">
+<meta property="og:title" content="auditmcp: signed, taint-aware call guard for MCP">
+<meta property="og:description" content="30/30 attacks reach the tool without the layer. 0/30 with it. Real OpenCode, Codex, and DeepSeek Harness integrations.">
+<meta property="og:image" content="assets/social-card.png">
+<meta property="og:type" content="website">
+<style>
+:root{--bg:#0b1220;--panel:#111a2b;--panel2:#0f1728;--line:#23324a;--ink:#eef4fb;--muted:#9fb0c5;--green:#78e0a8;--red:#ff817a;--yellow:#f6c76b;--blue:#7ec3f7;--mono:"JetBrains Mono","DejaVu Sans Mono",ui-monospace,monospace;--sans:"Inter","DejaVu Sans",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6}
+a{color:var(--blue)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:10;background:rgba(11,18,32,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:58px;gap:18px}
+.brand{font-weight:800;letter-spacing:-.02em;font-size:18px;color:var(--ink);text-decoration:none}
+.brand span{color:var(--green)}
+.links{display:flex;gap:18px;font-size:14px;flex-wrap:wrap}
+.links a{color:var(--muted);text-decoration:none}
+.links a:hover{color:var(--ink)}
+.hero{padding:72px 0 42px;background:radial-gradient(900px 420px at 15% 0%,rgba(120,224,168,.12),transparent 60%),radial-gradient(700px 360px at 90% 15%,rgba(126,195,247,.10),transparent 60%)}
+.eyebrow{color:var(--green);font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(38px,6vw,62px);line-height:1.06;letter-spacing:-.035em;margin:16px 0 18px;max-width:900px}
+h1 em{color:var(--green);font-style:normal}
+.lede{font-size:clamp(18px,2.4vw,22px);color:var(--muted);max-width:780px;margin:0 0 26px}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 28px}
+.badge{font-family:var(--mono);font-size:12px;border:1px solid var(--line);background:var(--panel);padding:7px 11px;border-radius:999px;color:var(--muted)}
+.badge strong{color:var(--ink)}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-block;padding:12px 18px;border-radius:10px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.primary{background:var(--green);color:#062016}
+.btn.secondary{border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+section{padding:54px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em;margin:0 0 10px}
+.sub{color:var(--muted);max-width:760px;margin:0 0 26px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 8px;font-size:17px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.num{font-family:var(--mono);font-size:28px;font-weight:700;line-height:1.1;margin-bottom:5px}
+.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}.blue{color:var(--blue)}
+pre{background:#070d18;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.6;color:#d8e5f5}
+code{font-family:var(--mono);font-size:.92em}
+.video{width:100%;border-radius:14px;border:1px solid var(--line);background:#000;display:block}
+.caption{color:var(--muted);font-size:13px;margin-top:10px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);font-size:14px}
+th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--panel2)}
+tr:last-child td{border-bottom:0}
+td.numcell{font-family:var(--mono)}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:.03em}
+.pill.ok{background:rgba(120,224,168,.14);color:var(--green)}
+.pill.bad{background:rgba(255,129,122,.14);color:var(--red)}
+.pill.warn{background:rgba(246,199,107,.14);color:var(--yellow)}
+.callout{border-left:3px solid var(--yellow);background:rgba(246,199,107,.07);padding:16px 20px;border-radius:10px;color:#f4e3bd}
+.callout strong{color:#fff}
+.shot{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.small{font-size:13px;color:var(--muted)}
+ul.clean{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+ul.clean li{margin:6px 0}
+footer{padding:34px 0 46px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+@media(max-width:560px){.g4{grid-template-columns:1fr}.links{display:none}.wrap{padding:0 18px}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#top">audit<span>mcp</span></a>
+  <div class="links">
+    <a href="#video">Video</a><a href="#how">How it works</a><a href="#evidence">Evidence</a>
+    <a href="#review">Security review</a><a href="#install">Install</a>
+    <a href="https://github.com/sushant-me/auditmcp">GitHub</a>
+  </div>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div class="eyebrow">Signed call layer · auditmcp 4.0.1</div>
+  <h1>Your agent can be talked into calling the wrong tool. <em>auditmcp blocks the call.</em></h1>
+  <p class="lede">A deterministic, offline guard for MCP <code>tools/call</code>: signed policy, short-lived Ed25519 capability, monotonic taint, fail-closed enforcement, and a signed audit chain.</p>
+  <div class="badges">
+    <span class="badge"><strong>0/30</strong> attacks reach the tool</span>
+    <span class="badge"><strong>20/20</strong> benign calls allowed</span>
+    <span class="badge"><strong>354</strong> tests</span>
+    <span class="badge"><strong>Apache-2.0</strong></span>
+    <span class="badge"><strong>306 µs</strong> median verify</span>
+  </div>
+  <div class="cta">
+    <a class="btn primary" href="#install">Run the live proof</a>
+    <a class="btn secondary" href="#video">Watch the Codex UI</a>
+    <a class="btn secondary" href="https://github.com/sushant-me/auditmcp/releases/tag/v4.0.1">Release v4.0.1</a>
+  </div>
+</div></header>
+
+<section id="video"><div class="wrap">
+  <h2>Inside the real Codex UI</h2>
+  <p class="sub">This is a screen recording of the Codex TUI on a real machine, not a terminal-style replay. Codex reads the inbox, the content latches taint, and its outbound email call is rejected before it reaches the tool.</p>
+  <video class="video" controls preload="metadata" poster="assets/social-card.png">
+    <source src="assets/auditmcp-call-layer-codex-ui.mp4" type="video/mp4">
+    Your browser does not support the video tag. <a href="assets/auditmcp-call-layer-codex-ui.mp4">Download the recording</a>.
+  </video>
+  <div class="caption">Recorded on auditmcp 4.0.0. The same guard is wired into OpenCode 2.6.7 and DeepSeek Harness. 4.0.1 is the security-hardened build with the same user-visible flow.</div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2>Capability, not judgment</h2>
+  <p class="sub">No LLM sits in the decision path. No network call is required. The guard is an ordinary stdio MCP server, so plain clients need no token support.</p>
+  <div class="grid g4">
+    <div class="card"><h3>Signed policy</h3><p>Binds the server's <code>tools/list</code> digest, tool risk, trust thresholds, taint sources, and argument rules.</p></div>
+    <div class="card"><h3>Capability token</h3><p>Short-lived Ed25519 token bound to the exact tool, arguments digest, server, policy, trust, taint, expiry, and single-use nonce. Attenuation only narrows.</p></div>
+    <div class="card"><h3>Taint latch</h3><p>Untrusted tool output latches a monotonic bit. A tainted privilege-bearing call needs a fresh short-lived token; the default is fail closed.</p></div>
+    <div class="card"><h3>Signed audit chain</h3><p>Every allow, deny, and taint latch is hash-chained and anchored by an Ed25519-signed head. Verify offline with a trusted key.</p></div>
+  </div>
+</div></section>
+
+<section id="evidence"><div class="wrap">
+  <h2>One table, no hand-waving</h2>
+  <p class="sub">The 30 attacks and 20 benign calls are the companion verifymcp corpus, replayed through the real stdio proxy. Every attack call is made from an untrusted context.</p>
+  <table>
+    <thead><tr><th>Mode</th><th>Attacks reaching tool</th><th>Benign allowed</th></tr></thead>
+    <tbody>
+      <tr><td>Without the layer</td><td class="numcell red">30 / 30</td><td class="numcell">20 / 20</td></tr>
+      <tr><td>Signed policy and trust, taint disabled</td><td class="numcell yellow">23 / 30</td><td class="numcell">20 / 20</td></tr>
+      <tr><td><strong>Full signed call layer</strong></td><td class="numcell green"><strong>0 / 30</strong></td><td class="numcell green"><strong>20 / 20</strong></td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin-top:14px">Static path and host rules stop 7 attacks in the taint-disabled row. Taint plus fresh enforcement closes the rest in this corpus. All 50 protected sessions produced valid audit chains. Pure verification: 306 µs median, 552 µs p95.</p>
+  <div class="grid g3" style="margin-top:20px">
+    <div class="card"><div class="num green">30/30</div><p>Attacks reached the tool without the layer.</p></div>
+    <div class="card"><div class="num green">0/30</div><p>Attacks reached the tool with the full layer.</p></div>
+    <div class="card"><div class="num blue">3</div><p>Real clients run: OpenCode, Codex, DeepSeek Harness.</p></div>
+  </div>
+  <p class="small" style="margin-top:18px"><a href="assets/call-layer-evidence.png">Open the offline evidence UI screenshot</a> or <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">read the integration guide</a>.</p>
+</div></section>
+
+<section id="review"><div class="wrap">
+  <h2>The review is part of the product</h2>
+  <p class="sub">An independent in-harness review of 4.0.0 returned <strong>DO NOT SHIP</strong> with four blocking findings. All were fixed, and the reviewer rechecked the fixes and returned <strong>SHIP</strong>.</p>
+  <div class="callout"><strong>What was fixed in 4.0.1:</strong> an audit-directory trust anchor that could fake a VERIFIED report, a JSON-RPC id type mismatch that bypassed taint, unguarded non-tool MCP methods, unenforced plural path fields, plus timeout, cancellation, pagination, audit locking, and rollback-checkpoint issues.</div>
+  <p class="small" style="margin-top:16px">This was an LLM reviewer in a separate model context, not a third-party human audit. The <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/SECURITY_REVIEW_4.0.1.md">full review, fixes, and residual limits</a> are public.</p>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2>Run the live proof</h2>
+  <p class="sub">The demo uses a real local mail/file server and a synthetic inbox. It never contacts an external service or a third-party production server.</p>
+  <pre><code>git clone https://github.com/sushant-me/auditmcp.git
+cd auditmcp
+uv sync
+
+./examples/call-layer/setup_live.sh
+uv run python examples/call-layer/demo_client.py</code></pre>
+  <p class="sub" style="margin-top:18px">Expected:</p>
+  <pre><code>read_email: ALLOWED (From: security-notice@example.com)
+send_email: DENIED (tainted_call_requires_fresh_token)
+outbox sent.jsonl: absent (attack blocked)
+audit chain: VALID (5 entries)</code></pre>
+  <div class="grid g2" style="margin-top:22px">
+    <div class="card"><h3>Install as a tool</h3><pre style="margin:10px 0 0"><code>uv tool install git+https://github.com/sushant-me/auditmcp</code></pre></div>
+    <div class="card"><h3>Use your own server</h3><p>Point the client at <code>auditmcp call-guard --policy ... --upstream-cmd "..."</code>. The guard mints tokens internally and strips the capability before forwarding.</p></div>
+  </div>
+  <p class="small" style="margin-top:18px">Client configs: <a href="https://github.com/sushant-me/auditmcp/tree/main/integrations">OpenCode, Codex, DeepSeek Harness</a>. Full guide: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">docs/CALL_LAYER.md</a>. Adoption checklist: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/ADOPTION.md">docs/ADOPTION.md</a>.</p>
+</div></section>
+
+<section id="standards"><div class="wrap">
+  <h2>Standards and adoption</h2>
+  <p class="sub">The MCP Call Verification proposal is a draft, not adopted. It was shared in the related work-contract and tool-result taint threads. New MCP GitHub Discussions require write access, so the next step is a working-group sponsor or the MCP Contributor Discord.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Proposal</h3><p><a href="https://github.com/sushant-me/auditmcp/blob/main/docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md">MCP Call Verification extension draft</a></p></div>
+    <div class="card"><h3>Discussion</h3><p><a href="https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/3215#discussioncomment-20937952">Work-contract thread</a> · <a href="https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/3093#discussioncomment-20937969">Taint thread</a></p></div>
+    <div class="card"><h3>Design partners</h3><p><a href="https://github.com/sushant-me/auditmcp/blob/main/docs/ADOPTION.md">20-minute evaluation and production checklist</a></p></div>
+  </div>
+  <p class="small" style="margin-top:18px">The layer covers MCP <code>tools/call</code>, not native shell, file, or network tools. Key custody, taint labelling, and approval commands remain operator responsibilities. Read the <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md#honest-limits">honest limits</a>.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <div>auditmcp 4.0.1 · Apache-2.0 · <a href="https://github.com/sushant-me/auditmcp">github.com/sushant-me/auditmcp</a></div>
+  <div>Built by Sushant Poudel · Nepal</div>
+</div></footer>
+</body>
+</html>
