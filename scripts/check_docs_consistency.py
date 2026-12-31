@@ -117,6 +117,27 @@ def main() -> int:
     if "docs/CALL_LAYER.md" not in readme:
         errors.append("README.md does not reference docs/CALL_LAYER.md")
 
+    server_card = ROOT / "server.json"
+    catalog_path = ROOT / "docs" / ".well-known" / "ai-catalog.json"
+    try:
+        server_doc = json.loads(server_card.read_text(encoding="utf-8"))
+        catalog_doc = json.loads(catalog_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"registry catalog metadata is unreadable: {exc}")
+    else:
+        if server_doc.get("name") != "io.github.sushant-me/auditmcp-guard-demo":
+            errors.append("server.json has an unexpected registry name")
+        if str(server_doc.get("version")) != version:
+            errors.append("server.json version does not match the package version")
+        entries = catalog_doc.get("entries")
+        if not isinstance(entries, list) or not any(
+            isinstance(entry, dict)
+            and isinstance(entry.get("data"), dict)
+            and entry["data"].get("name") == "io.github.sushant-me/auditmcp-guard-demo"
+            for entry in entries
+        ):
+            errors.append("docs/.well-known/ai-catalog.json does not list the registry demo")
+
     if errors:
         for error in errors:
             print(f"DOCS ERROR: {error}", file=sys.stderr)
