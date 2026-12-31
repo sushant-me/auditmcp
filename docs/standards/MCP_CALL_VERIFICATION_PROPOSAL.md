@@ -2,7 +2,7 @@
 
 **Status:** draft for discussion
 **Version:** 0.1 (31 December 2026)
-**Reference implementation:** auditmcp 4.2.0 (`auditmcp/call_layer/`)
+**Reference implementation:** auditmcp 4.2.1 (`auditmcp/call_layer/`)
 **Companion documents:** `SPEC.md`, `docs/CALL_LAYER.md`
 
 **Community threads (Dec 2026):**
@@ -255,7 +255,7 @@ missing line, trailing data, or a signature mismatch.
 
 ## 9. Reference Implementation
 
-auditmcp 4.2.0 implements this draft in `src/auditmcp/call_layer/` and ships:
+auditmcp 4.2.1 implements this draft in `src/auditmcp/call_layer/` and ships:
 
 - a signed policy builder from a locked MCP catalog;
 - root capability minting and attenuation;
@@ -287,6 +287,6 @@ uv run pytest -q tests/test_call_layer.py
 5. How should a remote signer expose the capability-minting interface without
    making the guard dependent on a network service?
 6. How should taint lineage cross server boundaries when a client uses several
-   MCP servers? The 4.2.0 implementation uses a shared signed taint store keyed
+   MCP servers? The 4.2.1 implementation uses a shared signed taint store keyed
    by session/subject; whether the interoperable format should also carry a
    taint summary inside the capability chain remains open.

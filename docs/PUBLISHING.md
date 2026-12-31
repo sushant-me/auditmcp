@@ -23,7 +23,7 @@ One-time setup:
 Publish a tagged release:
 
 ```bash
-gh workflow run publish-pypi.yml --repo sushant-me/auditmcp -f tag=v4.2.0
+gh workflow run publish-pypi.yml --repo sushant-me/auditmcp -f tag=v4.2.1
 ```
 
 The workflow checks out the tag, builds the wheel and sdist, and publishes with

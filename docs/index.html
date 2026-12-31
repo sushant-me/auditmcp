@@ -84,21 +84,21 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
 </div></nav>
 
 <header class="hero" id="top"><div class="wrap">
-  <div class="eyebrow">Signed call layer · auditmcp 4.2.0</div>
+  <div class="eyebrow">Signed call layer · auditmcp 4.2.1</div>
   <h1>Your agent can be talked into calling the wrong tool. <em>auditmcp blocks the call.</em></h1>
   <p class="lede">A deterministic, offline guard for MCP <code>tools/call</code>: signed policy, short-lived Ed25519 capability, monotonic taint, fail-closed enforcement, and a signed audit chain.</p>
   <div class="badges">
     <span class="badge"><strong>0/30</strong> attacks reach the tool</span>
     <span class="badge"><strong>20/20</strong> benign calls allowed</span>
-    <span class="badge"><strong>358</strong> tests</span>
+    <span class="badge"><strong>367</strong> tests</span>
     <span class="badge"><strong>Apache-2.0</strong></span>
-    <span class="badge"><strong>589 µs</strong> median verify</span>
+    <span class="badge"><strong>260 µs</strong> median verify</span>
     <span class="badge"><strong>MCP Registry</strong> demo listed</span>
   </div>
   <div class="cta">
     <a class="btn primary" href="#install">Run the live proof</a>
     <a class="btn secondary" href="#video">Watch the Codex UI</a>
-    <a class="btn secondary" href="https://github.com/sushant-me/auditmcp/releases/tag/v4.2.0">Release v4.2.0</a>
+    <a class="btn secondary" href="https://github.com/sushant-me/auditmcp/releases/tag/v4.2.1">Release v4.2.1</a>
     <a class="btn secondary" href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.sushant-me/auditmcp-guard-demo">MCP Registry demo</a>
   </div>
 </div></header>
@@ -110,7 +110,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
     <source src="assets/auditmcp-call-layer-codex-ui.mp4" type="video/mp4">
     Your browser does not support the video tag. <a href="assets/auditmcp-call-layer-codex-ui.mp4">Download the recording</a>.
   </video>
-  <div class="caption">Recorded on auditmcp 4.0.0. The same guard is wired into OpenCode 2.6.7, Codex 0.180.0, DeepSeek Harness, and Claude Code 2.1.358. 4.0.1 hardened the implementation; 4.1.0 added any-client setup and 4.2.0 adds optional cross-server taint with the same user-visible flow.</div>
+  <div class="caption">Recorded on auditmcp 4.0.0. The same guard is wired into OpenCode 2.6.7, Codex 0.180.0, DeepSeek Harness, and Claude Code 2.1.358. 4.0.1 hardened the implementation; 4.1.0 added any-client setup; 4.2.0 added optional cross-server taint; 4.2.1 hardens it after an independent in-harness review.</div>
 </div></section>
 
 <section id="how"><div class="wrap">
@@ -135,8 +135,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
       <tr><td><strong>Full signed call layer</strong></td><td class="numcell green"><strong>0 / 30</strong></td><td class="numcell green"><strong>20 / 20</strong></td></tr>
     </tbody>
   </table>
-  <p class="small" style="margin-top:14px">Static path and host rules stop 7 attacks in the taint-disabled row. Taint plus fresh enforcement closes the rest in this corpus. All 50 protected sessions produced valid audit chains. Pure verification: 589 µs median, 1,017 µs p95 in the final gate run under host load. Median proxy round trip: 4.42 ms.</p>
-  <p class="small" style="margin-top:10px"><strong>Cross-server taint (4.2.0):</strong> two guards in one session share a signed, monotonic taint store. In the two-guard demo, guard A allowed <code>read_email</code>, guard B imported the taint and denied <code>send_email</code>, the outbox stayed empty, and the 8-entry audit chain verified. Tokens stay bound to one server; the store is session-level lineage, not cross-agent delegation.</p>
+  <p class="small" style="margin-top:14px">Static path and host rules stop 7 attacks in the taint-disabled row. Taint plus fresh enforcement closes the rest in this corpus. All 50 protected sessions produced valid audit chains. Pure verification: 260 µs median, 503 µs p95 in the final 4.2.1 gate run under host load. Median proxy round trip: 2.97 ms.</p>
+  <p class="small" style="margin-top:10px"><strong>Cross-server taint (4.2.1):</strong> two guards in one session share a signed, monotonic taint store. In the two-guard demo, guard A allowed <code>read_email</code>, guard B started afterward, imported the taint and denied <code>send_email</code>, the outbox stayed empty, and the 8-entry audit chain verified. The 4.2.0 implementation was independently reviewed; 4.2.1 fixes stale-token forwarding, missing import audit entries, store deletion and file-type handling. Tokens stay bound to one server; the store is session-level lineage, not cross-agent delegation.</p>
   <div class="grid g3" style="margin-top:20px">
     <div class="card"><div class="num green">30/30</div><p>Attacks reached the tool without the layer.</p></div>
     <div class="card"><div class="num green">0/30</div><p>Attacks reached the tool with the full layer.</p></div>
@@ -149,7 +149,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
   <h2>The review is part of the product</h2>
   <p class="sub">An independent in-harness review of 4.0.0 returned <strong>DO NOT SHIP</strong> with four blocking findings. All were fixed, and the reviewer rechecked the fixes and returned <strong>SHIP</strong>.</p>
   <div class="callout"><strong>What was fixed in 4.0.1:</strong> an audit-directory trust anchor that could fake a VERIFIED report, a JSON-RPC id type mismatch that bypassed taint, unguarded non-tool MCP methods, unenforced plural path fields, plus timeout, cancellation, pagination, audit locking, and rollback-checkpoint issues.</div>
-  <p class="small" style="margin-top:16px">This was an LLM reviewer in a separate model context, not a third-party human audit. The <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/SECURITY_REVIEW_4.0.1.md">full review, fixes, and residual limits</a> are public.</p>
+  <p class="small" style="margin-top:16px">This was an LLM reviewer in a separate model context, not a third-party human audit. The 4.2.0 cross-server changes also received an independent in-harness review; its findings and the 4.2.1 fixes are in <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/SECURITY_REVIEW_4.2.1.md">SECURITY_REVIEW_4.2.1.md</a>. The <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/SECURITY_REVIEW_4.0.1.md">4.0.1 review, fixes, and residual limits</a> remain public.</p>
 </div></section>
 
 <section id="install"><div class="wrap">
@@ -170,9 +170,9 @@ audit chain: VALID (5 entries)</code></pre>
     <div class="card"><h3>Install as a tool</h3><pre style="margin:10px 0 0"><code>uv tool install git+https://github.com/sushant-me/auditmcp</code></pre></div>
     <div class="card"><h3>Use your own server</h3><p>Run <code>scripts/quickstart_guard.sh --upstream-cmd "..."</code> to pin the live tools, sign a policy, and print the client environment. Then point any stdio client at <code>integrations/call-guard-generic.sh</code>.</p></div>
   </div>
-  <p class="small" style="margin-top:18px"><strong>Press and media:</strong> <a href="assets/auditmcp-icon.png">logo</a>, <a href="assets/auditmcp-4.2.0-brief.pdf">one-page brief</a>, <a href="assets/auditmcp-call-layer-codex-ui.mp4">Codex UI recording</a>, <a href="assets/call-layer-evidence.png">offline evidence screenshot</a>, <a href="blog/call-layer.html">launch post</a>.</p>
-  <p class="small" style="margin-top:18px"><strong>MCP Bundle demo:</strong> <code>io.github.sushant-me/auditmcp-guard-demo</code> is active in the <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.sushant-me/auditmcp-guard-demo">official MCP Registry</a> and attached to the <a href="https://github.com/sushant-me/auditmcp/releases/tag/v4.2.0">v4.2.0 release</a>. The launcher passed a real MCP handshake; the Claude Desktop one-click installer was not tested here.</p>
-  <p class="small" style="margin-top:18px">Client configs: <a href="https://github.com/sushant-me/auditmcp/tree/main/integrations">OpenCode, Codex, DeepSeek Harness, Claude Code, and a generic wrapper</a>. Full guide: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">docs/CALL_LAYER.md</a>. Adoption checklist: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/ADOPTION.md">docs/ADOPTION.md</a>. One-page brief: <a href="assets/auditmcp-4.2.0-brief.pdf">PDF</a>. <a href="blog/call-layer.html">Read the launch post</a>.</p>
+  <p class="small" style="margin-top:18px"><strong>Press and media:</strong> <a href="assets/auditmcp-icon.png">logo</a>, <a href="assets/auditmcp-4.2.1-brief.pdf">one-page brief</a>, <a href="assets/auditmcp-call-layer-codex-ui.mp4">Codex UI recording</a>, <a href="assets/call-layer-evidence.png">offline evidence screenshot</a>, <a href="blog/call-layer.html">launch post</a>.</p>
+  <p class="small" style="margin-top:18px"><strong>MCP Bundle demo:</strong> <code>io.github.sushant-me/auditmcp-guard-demo</code> is active in the <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.sushant-me/auditmcp-guard-demo">official MCP Registry</a> and attached to the <a href="https://github.com/sushant-me/auditmcp/releases/tag/v4.2.1">v4.2.1 release</a>. The launcher passed a real MCP handshake; the Claude Desktop one-click installer was not tested here.</p>
+  <p class="small" style="margin-top:18px">Client configs: <a href="https://github.com/sushant-me/auditmcp/tree/main/integrations">OpenCode, Codex, DeepSeek Harness, Claude Code, and a generic wrapper</a>. Full guide: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">docs/CALL_LAYER.md</a>. Adoption checklist: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/ADOPTION.md">docs/ADOPTION.md</a>. One-page brief: <a href="assets/auditmcp-4.2.1-brief.pdf">PDF</a>. <a href="blog/call-layer.html">Read the launch post</a>.</p>
 </div></section>
 
 <section id="standards"><div class="wrap">
@@ -187,7 +187,7 @@ audit chain: VALID (5 entries)</code></pre>
 </div></section>
 
 <footer><div class="wrap">
-  <div>auditmcp 4.2.0 · Apache-2.0 · <a href="https://github.com/sushant-me/auditmcp">github.com/sushant-me/auditmcp</a></div>
+  <div>auditmcp 4.2.1 · Apache-2.0 · <a href="https://github.com/sushant-me/auditmcp">github.com/sushant-me/auditmcp</a></div>
   <div>Built by Sushant Poudel · Nepal</div>
 </div></footer>
 </body>

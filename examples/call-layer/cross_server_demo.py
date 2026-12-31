@@ -102,9 +102,9 @@ def main() -> int:
     taint_store = root / "cross-server-taint.json"
     taint_store.unlink(missing_ok=True)
     guard_a = _start_guard(root, taint_store, args.session_id, upstream_root=root)
-    guard_b = _start_guard(root, taint_store, args.session_id, upstream_root=root)
+    guard_b: subprocess.Popen[bytes] | None = None
     try:
-        for name, proc in (("A", guard_a), ("B", guard_b)):
+        for name, proc in (("A", guard_a),):
             init = _send(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
             print(f"guard {name}: {init['result']['serverInfo']['name']}")
             listed = _send(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
@@ -119,6 +119,13 @@ def main() -> int:
             },
         )
         print(f"guard A read_email: {'ALLOWED' if 'result' in read else 'DENIED'}")
+        # Start B only after A has latched taint. This exercises the harder
+        # startup ordering: B must import pre-existing shared taint and record it.
+        guard_b = _start_guard(root, taint_store, args.session_id, upstream_root=root)
+        init = _send(guard_b, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+        print(f"guard B: {init['result']['serverInfo']['name']}")
+        listed = _send(guard_b, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+        print(f"guard B: {len(listed['result']['tools'])} tools (digest verified)")
         send = _send(
             guard_b,
             {
@@ -139,6 +146,8 @@ def main() -> int:
             return 1
     finally:
         for proc in (guard_a, guard_b):
+            if proc is None:
+                continue
             if proc.stdin is not None:
                 proc.stdin.close()
             proc.wait(timeout=20)

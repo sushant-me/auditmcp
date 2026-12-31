@@ -1,5 +1,41 @@
 # Changelog
 
+## 4.2.1 - 2026-12-31 (Cross-server taint hardening)
+
+Security and evidence fixes after an independent in-harness review of the 4.2.0
+shared taint store. See `docs/SECURITY_REVIEW_4.2.1.md`.
+
+- Store lifecycle: the guard creates a signed zero-bit record at startup and
+  then requires it. A store deleted after initialization fails closed. Symlinks,
+  FIFOs, devices, oversized records, relative paths, and non-regular lock files
+  are rejected. Store and lock files are mode 0600, reads are bounded and
+  non-blocking, and writes sync the parent directory. The `call-guard` CLI
+  rejects a store inside `--workspace` or `--audit-dir`.
+- Import audit: every newly imported shared bit is recorded as an `imported`
+  `taint_latch` entry, including when a guard starts after taint already exists
+  and when taint arrives during an approval.
+- Forward revalidation: before forwarding a high-risk or outbound call, the
+  guard compares the capability's `context_taint` with current shared taint.
+  A capability that predates new shared taint is denied with
+  `taint_update_failed` before an allow entry is written or the call is
+  forwarded.
+- Evidence ordering: the taint hook runs before the allow entry. A store write
+  failure now records a deny with `taint_update_failed` and never leaves an
+  allow entry for a call that was not forwarded.
+- Local latch race: concurrent latches in one guard now OR under a single lock,
+  so a fast thread cannot overwrite another thread's taint bit.
+- Cross-server demo: guard B now starts after guard A has latched taint, so the
+  demo exercises late-start import and records an `imported` entry before the
+  denial.
+- Limits remain explicit: rollback to an older valid record or deletion before
+  a guard observes the store is not detectable by the store itself; there is no
+  built-in taint-store checkpoint; and a pipelined high-risk call that reaches
+  its guard before a concurrent read records taint can still be forwarded.
+  Serialize calls when strict read-before-call ordering is required.
+- Tests: 367 passed, including late-start/stale-token imports, deletion,
+  symlink/FIFO/oversize rejection, write-failure audit ordering, and concurrent
+  local latches.
+
 ## 4.2.0 - 2026-12-31 (Cross-server taint)
 
 Adds opt-in cross-server taint sharing for guards in one session, plus the
@@ -8,10 +44,12 @@ Claude Code integration and launch materials from the 4.1.0 cycle.
 - Shared taint store: `auditmcp call-guard --taint-store PATH` and
   `AUDITMCP_TAINT_STORE` let guards that front different MCP servers share a
   signed, monotonic taint summary. Guards must use the same `--session-id`,
-  `--subject`, issuer key, audit directory, and store path. The store is
-  updated under a POSIX file lock, only ORs taint bits, and fails closed on
-  tamper, cross-session state, or an unwritable file. Imported bits are
-  recorded as an `imported` taint-latch audit entry.
+  `--subject`, issuer key, and store path; use the same audit directory and
+  audit key for one combined chain. The store is updated under a POSIX file
+  lock, only ORs taint bits, and fails closed on tamper, cross-session state,
+  or an unwritable file. Imported bits are recorded as an `imported`
+  taint-latch audit entry (late-start and approval-window import auditing was
+  completed in 4.2.1).
 - Cross-server demo: `examples/call-layer/cross_server_demo.py` runs two
   guarded servers in one session. Guard A allows `read_email`; guard B imports
   the shared taint and denies `send_email` with

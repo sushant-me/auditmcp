@@ -1,6 +1,6 @@
 # auditmcp Signed Call Layer Specification
 
-**Status:** v1 implementation (auditmcp 4.2.0)  
+**Status:** v1 implementation (auditmcp 4.2.1)  
 **Scope:** signed, taint-aware verification of MCP `tools/call` requests  
 **Runtime model:** local stdio proxy, fully offline, no LLM in the decision path
 
@@ -540,35 +540,66 @@ recording is `docs/assets/auditmcp-call-layer-codex-ui.mp4`.
 ## 14. Cross-Server Taint (Shared Session Store)
 
 The 4.1.0 implementation kept taint in one guard process for one upstream
-server, so two independent guards could not share taint. Version 4.2.0 adds an
-optional shared store for guards in the same session:
+server, so two independent guards could not share taint. Version 4.2.0 added an
+optional shared store for guards in the same session. Version 4.2.1 hardens the
+store and its forwarding checks after an independent review:
 
 ```bash
 auditmcp call-guard ... --session-id shared --taint-store /secure/taint.json
 ```
 
 All guards that use the store must use the same `session_id`, `subject`,
-issuer key, and store path. The store is a small JSON record signed by the
-policy issuer key and contains `session_id`, `subject`, `issuer`, the two-bit
-taint summary, and a timestamp. It is updated under a POSIX file lock and only
-monotonically ORs bits.
+issuer key, and store path. If the operators want one combined audit chain,
+the guards must also use the same audit directory and audit key; otherwise each
+guard records its own chain and its own `imported` entry. The store is a small
+JSON record signed by the policy issuer key and contains `session_id`,
+`subject`, `issuer`, the two-bit taint summary, and a timestamp. It is updated
+under a POSIX file lock and only monotonically ORs bits.
 
-- A guard imports the shared bits before minting and before forwarding. Newly
-  imported bits are recorded as a `taint_latch` entry with decision `imported`
-  and reason `shared_store`, so the denial can be traced to the read on the
-  other server.
-- A guard writes newly latched bits to the store before forwarding/returning.
-  If the store cannot be read, verified, or written, the guard fails closed.
-- A store for another session or subject, an invalid signature, or malformed
-  JSON fails closed. A token is still bound to one server and one policy; the
-  store carries session lineage, not delegation authority.
+The store path must be absolute. The `call-guard` CLI also rejects a store
+inside `--workspace` or `--audit-dir`; API users must enforce the same
+boundary. At startup, the guard creates a signed zero-bit record if the store
+is absent and then treats that store as required. A missing store after
+startup, a symlink, a FIFO or other non-regular file, an oversized record, or a
+lock path that is not a regular file fails closed. Records are read with a
+bounded, non-blocking open. Writes use a temporary file, `fsync`, atomic
+replace, and a best-effort parent-directory sync. Lock and store files are
+created with mode 0600.
+
+- A guard imports the shared bits before minting, before forwarding, and on
+  every taint read. Every newly imported bit is recorded as a `taint_latch`
+  entry with decision `imported` and reason `shared_store`, including a guard
+  that starts after another guard latched taint and taint that arrives during
+  an approval. A guard never imports bits silently.
+- Before forwarding a high-risk or outbound call, the guard revalidates the
+  capability's `context_taint` against the current shared taint. If taint
+  appeared after the capability was minted, the call is denied with
+  `taint_update_failed` before an allow entry is written and before the call is
+  forwarded. The imported entry and the deny entry are both recorded.
+- For a content-returning tool, the guard latches and records its own taint
+  before writing the allow entry. If the store write fails, the call is denied
+  with `taint_update_failed` and no allow entry is written.
+- A store for another session or subject, an invalid signature, malformed
+  JSON, or a store that disappears after initialization fails closed. A token
+  is still bound to one server and one policy; the store carries session
+  lineage, not delegation authority.
 - Rollback to an older valid record is the same custody problem as audit-head
-  rollback: keep the store outside the agent's write reach and use a separate
-  checkpoint if stronger rollback detection is required.
+  rollback. Deletion before a guard ever observes the store is also
+  undetectable by the store itself, and a new guard started after deletion
+  initializes a fresh zero-bit record. There is no built-in taint-store
+  checkpoint. Keep the store and its lock directory outside the agent's write
+  reach, and retain an external copy or anchor if rollback detection matters.
 - The store requires POSIX file locking. It is not a cross-agent delegation
   protocol: agents that must not share taint need separate sessions/subjects.
+- Concurrent ordering: if a client pipelines an untrusted read and a
+  high-risk call to different guards, the high-risk call can be authorized and
+  forwarded before the read's taint is recorded. The revalidation blocks a
+  stale capability when taint already exists in the store; it does not
+  retroactively deny a call that reached its guard first. Serialize calls when
+  a strict read-before-call order is required.
 
 `examples/call-layer/cross_server_demo.py` runs two guards in one session:
-guard A allows `read_email`, guard B imports the taint and denies `send_email`.
-The outbox stays empty and the shared chain verifies. This closes the plan's T4
-target for same-session guards; cross-agent delegation remains outside scope.
+guard A allows `read_email`, guard B starts afterward, imports the taint, and
+denies `send_email`. The outbox stays empty and the shared chain verifies. This
+closes the plan's T4 target for same-session guards; cross-agent delegation
+remains outside scope.

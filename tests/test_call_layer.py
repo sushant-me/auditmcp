@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import shlex
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -28,7 +30,7 @@ from auditmcp.call_layer.common import (
     raw_public_hex,
 )
 from auditmcp.call_layer.enforcer import CallEnforcer, check_argument_rules
-from auditmcp.call_layer.errors import CallPolicyError, TaintStoreError, TokenError
+from auditmcp.call_layer.errors import CallLayerError, CallPolicyError, TaintStoreError, TokenError
 from auditmcp.call_layer.guard import AutoMintGuard
 from auditmcp.call_layer.policy import (
     build_policy_payload,
@@ -37,7 +39,7 @@ from auditmcp.call_layer.policy import (
     verify_policy_envelope,
 )
 from auditmcp.call_layer.taint import SECRET, UNTRUSTED, TaintEngine
-from auditmcp.call_layer.taint_store import SharedTaintStore
+from auditmcp.call_layer.taint_store import MAX_STORE_BYTES, SharedTaintStore
 from auditmcp.sarif import generate_keypair
 from auditmcp.strict_json import canonical_sha256, dumps_pretty
 from tests.conftest import bounded_string, write_descriptor_repo
@@ -127,6 +129,13 @@ NOW = 1_800_000_000_000
 
 def _live_now() -> int:
     return int(time.time() * 1000)
+
+
+def _audit_entries(audit_dir: Path) -> list[dict[str, Any]]:
+    path = audit_dir / "calls.jsonl"
+    return [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
 
 
 def _mint(
@@ -308,6 +317,203 @@ def test_guard_imports_taint_from_shared_store(tmp_path: Path) -> None:
         token_envelope=unshared,
         now_ms=_live_now(),
     ).allowed
+
+
+def test_guard_late_start_records_imported_taint(tmp_path: Path) -> None:
+    policy, _path, issuer_key, _public = _signed_policy(tmp_path)
+    audit_key = generate_keypair(tmp_path / "audit-keys")
+    audit_dir = tmp_path / "audit"
+    store_path = tmp_path / "shared-taint.json"
+    guard_a = AutoMintGuard(
+        policy=policy,
+        issuer_key_path=str(issuer_key),
+        audit_chain=AuditChain(audit_dir, private_key_path=audit_key.private_key_path),
+        session_id="shared-session",
+        subject="agent",
+        trust_level=3,
+        untrusted_tools=["read_file"],
+        taint_store_path=str(store_path),
+    )
+    guard_a.on_tool_forwarded("read_file", {"path": "workspace/a"})
+
+    # Guard B starts after guard A has already latched shared taint. The first
+    # decision must import that taint and record where it came from.
+    guard_b = AutoMintGuard(
+        policy=policy,
+        issuer_key_path=str(issuer_key),
+        audit_chain=AuditChain(audit_dir, private_key_path=audit_key.private_key_path),
+        session_id="shared-session",
+        subject="agent",
+        trust_level=3,
+        taint_store_path=str(store_path),
+    )
+    token = guard_b.mint_token("write_file", {"path": "workspace/b", "content": "x"})
+    assert token["chain"][-1]["payload"]["context_taint"] == UNTRUSTED
+    imported = [entry for entry in _audit_entries(audit_dir) if entry["decision"] == "imported"]
+    assert len(imported) == 1
+    assert imported[0]["event"] == "taint_latch"
+    assert imported[0]["reason"] == "shared_store"
+    assert imported[0]["context_taint"] == UNTRUSTED
+
+
+def test_guard_taint_property_records_imported_taint(tmp_path: Path) -> None:
+    policy, _path, issuer_key, _public = _signed_policy(tmp_path)
+    audit_key = generate_keypair(tmp_path / "audit-keys")
+    audit_dir = tmp_path / "audit"
+    store_path = tmp_path / "shared-taint.json"
+    guard_a = AutoMintGuard(
+        policy=policy,
+        issuer_key_path=str(issuer_key),
+        audit_chain=AuditChain(audit_dir, private_key_path=audit_key.private_key_path),
+        session_id="shared-session",
+        subject="agent",
+        trust_level=3,
+        untrusted_tools=["read_file"],
+        taint_store_path=str(store_path),
+    )
+    guard_b = AutoMintGuard(
+        policy=policy,
+        issuer_key_path=str(issuer_key),
+        audit_chain=AuditChain(audit_dir, private_key_path=audit_key.private_key_path),
+        session_id="shared-session",
+        subject="agent",
+        trust_level=3,
+        taint_store_path=str(store_path),
+    )
+    guard_a.on_tool_forwarded("read_file", {"path": "workspace/a"})
+    assert guard_b.taint == UNTRUSTED
+    token = guard_b.mint_token("write_file", {"path": "workspace/b", "content": "x"})
+    assert token["chain"][-1]["payload"]["context_taint"] == UNTRUSTED
+    assert sum(1 for entry in _audit_entries(audit_dir) if entry["decision"] == "imported") == 1
+
+
+def test_guard_rejects_stale_shared_taint_before_forwarding(tmp_path: Path) -> None:
+    policy, _path, issuer_key, _public = _signed_policy(tmp_path)
+    audit_key = generate_keypair(tmp_path / "audit-keys")
+    audit_dir = tmp_path / "audit"
+    store_path = tmp_path / "shared-taint.json"
+    guard_a = AutoMintGuard(
+        policy=policy,
+        issuer_key_path=str(issuer_key),
+        audit_chain=AuditChain(audit_dir, private_key_path=audit_key.private_key_path),
+        session_id="shared-session",
+        subject="agent",
+        trust_level=3,
+        untrusted_tools=["read_file"],
+        taint_store_path=str(store_path),
+    )
+    guard_b = AutoMintGuard(
+        policy=policy,
+        issuer_key_path=str(issuer_key),
+        audit_chain=AuditChain(audit_dir, private_key_path=audit_key.private_key_path),
+        session_id="shared-session",
+        subject="agent",
+        trust_level=3,
+        taint_store_path=str(store_path),
+    )
+    write_args = {"path": "workspace/b", "content": "x"}
+    stale = guard_b.mint_token("write_file", write_args)
+    assert stale["chain"][-1]["payload"]["context_taint"] == 0
+
+    guard_a.on_tool_forwarded("read_file", {"path": "workspace/a"})
+    with pytest.raises(CallLayerError, match="shared taint changed"):
+        guard_b.on_tool_forwarded("write_file", write_args, stale)
+    assert guard_b.taint == UNTRUSTED
+    assert any(entry["decision"] == "imported" for entry in _audit_entries(audit_dir))
+
+    current = guard_b.mint_token("write_file", write_args)
+    assert current["chain"][-1]["payload"]["context_taint"] == UNTRUSTED
+    guard_b.on_tool_forwarded("write_file", write_args, current)
+
+
+def test_shared_taint_store_rejects_missing_symlink_fifo_and_relative(tmp_path: Path) -> None:
+    issuer = generate_keypair(tmp_path / "issuer")
+    key = load_private_key(issuer.private_key_path)
+    kwargs = {
+        "session_id": "shared-session",
+        "subject": "agent",
+        "issuer_key": key,
+        "issuer_public_hex": raw_public_hex(key),
+        "issuer_fingerprint": key_fingerprint(key),
+    }
+    with pytest.raises(TaintStoreError, match="absolute"):
+        SharedTaintStore("relative-taint.json", **kwargs)
+
+    path = tmp_path / "shared-taint.json"
+    store = SharedTaintStore(path, **kwargs)
+    assert store.ensure_initialized() == 0
+    path.unlink()
+    with pytest.raises(TaintStoreError, match="missing"):
+        store.read_bits()
+
+    path.symlink_to(tmp_path / "missing-target")
+    with pytest.raises(TaintStoreError, match="symlink"):
+        store.read_bits()
+    path.unlink()
+
+    os.mkfifo(path)
+    with pytest.raises(TaintStoreError, match="regular file"):
+        store.read_bits()
+    path.unlink()
+
+    path.write_bytes(b"x" * (MAX_STORE_BYTES + 1))
+    with pytest.raises(TaintStoreError, match="too large"):
+        store.read_bits()
+
+
+def test_concurrent_local_latches_never_lose_bits(tmp_path: Path) -> None:
+    policy, _path, issuer_key, _public = _signed_policy(tmp_path)
+    audit_key = generate_keypair(tmp_path / "audit-keys")
+    audit_dir = tmp_path / "audit"
+    old_interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-7)
+    try:
+        for _ in range(100):
+            guard = AutoMintGuard(
+                policy=policy,
+                issuer_key_path=str(issuer_key),
+                audit_chain=AuditChain(audit_dir, private_key_path=audit_key.private_key_path),
+                session_id="shared-session",
+                subject="agent",
+                trust_level=3,
+                untrusted_tools=["read_file"],
+                secret_tools=["search_docs"],
+            )
+            barrier = threading.Barrier(2)
+
+            def latch(
+                tool: str,
+                arguments: dict[str, Any],
+                current: AutoMintGuard = guard,
+                rendezvous: threading.Barrier = barrier,
+            ) -> None:
+                rendezvous.wait()
+                current.on_tool_forwarded(tool, arguments)
+
+            threads = [
+                threading.Thread(target=latch, args=("read_file", {"path": "workspace/a"})),
+                threading.Thread(target=latch, args=("search_docs", {"query": "x"})),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            assert guard.taint == (UNTRUSTED | SECRET)
+    finally:
+        sys.setswitchinterval(old_interval)
+
+
+def test_forward_hook_accepts_two_or_three_arguments() -> None:
+    from auditmcp.call_layer.proxy import _hook_accepts_token
+
+    def two(tool: str, arguments: dict[str, Any]) -> None:
+        del tool, arguments
+
+    def three(tool: str, arguments: dict[str, Any], token: dict[str, Any] | None = None) -> None:
+        del tool, arguments, token
+
+    assert not _hook_accepts_token(two)
+    assert _hook_accepts_token(three)
 
 
 def test_trust_level_never_increases_and_contract_enforced(tmp_path: Path) -> None:
@@ -801,6 +1007,7 @@ def _call_guard_command(
     issuer_key: Path,
     *,
     approval_command: str | None = None,
+    taint_store: Path | None = None,
 ) -> list[str]:
     command = [
         sys.executable,
@@ -826,7 +1033,39 @@ def _call_guard_command(
     ]
     if approval_command:
         command += ["--approval-command", approval_command]
+    if taint_store is not None:
+        command += ["--taint-store", str(taint_store)]
     return command
+
+
+def _start_guard(
+    repo: Path,
+    policy_path: Path,
+    public_key: Path,
+    audit_dir: Path,
+    audit_key: Path,
+    issuer_key: Path,
+    taint_store: Path | None = None,
+) -> subprocess.Popen[bytes]:
+    proc = subprocess.Popen(
+        _call_guard_command(
+            repo,
+            policy_path,
+            public_key,
+            audit_dir,
+            audit_key,
+            issuer_key,
+            taint_store=taint_store,
+        ),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    init = _send(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    assert init["result"]["serverInfo"]["name"] == "t"
+    listed = _send(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+    assert "tools" in listed["result"]
+    return proc
 
 
 def test_call_guard_auto_mints_and_blocks_tainted_high_risk(tmp_path: Path) -> None:
@@ -894,6 +1133,167 @@ def test_call_guard_auto_mints_and_blocks_tainted_high_risk(tmp_path: Path) -> N
     entries = [json.loads(line) for line in (audit_dir / "calls.jsonl").read_text().splitlines()]
     assert any(entry["event"] == "taint_latch" for entry in entries)
     assert any(entry["reason"] == "tainted_call_requires_fresh_token" for entry in entries)
+
+
+def test_call_guard_late_start_records_shared_import(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    write_descriptor_repo(repo, [READ_TOOL, WRITE_TOOL, SEARCH_TOOL, SEND_TOOL], server=True)
+    issuer = generate_keypair(tmp_path / "issuer")
+    audit_key = generate_keypair(tmp_path / "audit-keys")
+    policy_path = tmp_path / "policy.json"
+    build_call_policy(
+        target=repo,
+        server_id="test-server",
+        signing_key=issuer.private_key_path,
+        out=policy_path,
+        path_prefixes=["workspace"],
+        untrusted_tools=["read_file"],
+    )
+    audit_dir = tmp_path / "audit"
+    store = tmp_path / "shared-taint.json"
+
+    guard_a = _start_guard(
+        repo,
+        policy_path,
+        issuer.public_key_path,
+        audit_dir,
+        audit_key.private_key_path,
+        issuer.private_key_path,
+        taint_store=store,
+    )
+    try:
+        read = _send(guard_a, _tool_call("read_file", {"path": "workspace/a"}, None, 3))
+        assert "result" in read
+    finally:
+        assert guard_a.stdin is not None
+        guard_a.stdin.close()
+        guard_a.wait(timeout=15)
+
+    guard_b = _start_guard(
+        repo,
+        policy_path,
+        issuer.public_key_path,
+        audit_dir,
+        audit_key.private_key_path,
+        issuer.private_key_path,
+        taint_store=store,
+    )
+    try:
+        write = _send(
+            guard_b,
+            _tool_call("write_file", {"path": "workspace/b", "content": "x"}, None, 3),
+        )
+        assert write["error"]["data"]["reason"] == "tainted_call_requires_fresh_token"
+    finally:
+        assert guard_b.stdin is not None
+        guard_b.stdin.close()
+        guard_b.wait(timeout=15)
+    imported = [entry for entry in _audit_entries(audit_dir) if entry["decision"] == "imported"]
+    assert len(imported) == 1
+    assert imported[0]["reason"] == "shared_store"
+    assert imported[0]["context_taint"] == UNTRUSTED
+
+
+@pytest.mark.skipif(
+    not hasattr(os, "geteuid") or os.geteuid() == 0,
+    reason="chmod-based write failure needs a non-root POSIX user",
+)
+def test_call_guard_taint_store_write_failure_is_denied_and_audited(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    write_descriptor_repo(repo, [READ_TOOL, WRITE_TOOL, SEARCH_TOOL, SEND_TOOL], server=True)
+    issuer = generate_keypair(tmp_path / "issuer")
+    audit_key = generate_keypair(tmp_path / "audit-keys")
+    policy_path = tmp_path / "policy.json"
+    build_call_policy(
+        target=repo,
+        server_id="test-server",
+        signing_key=issuer.private_key_path,
+        out=policy_path,
+        path_prefixes=["workspace"],
+        untrusted_tools=["read_file"],
+    )
+    audit_dir = tmp_path / "audit"
+    store_dir = tmp_path / "store"
+    store_dir.mkdir()
+    store = store_dir / "taint.json"
+    proc = _start_guard(
+        repo,
+        policy_path,
+        issuer.public_key_path,
+        audit_dir,
+        audit_key.private_key_path,
+        issuer.private_key_path,
+        taint_store=store,
+    )
+    try:
+        assert store.exists()
+        os.chmod(store_dir, 0o500)
+        denied = _send(proc, _tool_call("read_file", {"path": "workspace/a"}, None, 3))
+        assert denied["error"]["data"]["reason"] == "taint_update_failed"
+    finally:
+        os.chmod(store_dir, 0o755)
+        assert proc.stdin is not None
+        proc.stdin.close()
+        proc.wait(timeout=15)
+    assert proc.returncode == 2
+    entries = _audit_entries(audit_dir)
+    assert not any(
+        entry["event"] == "tool_call" and entry["decision"] == "allow" for entry in entries
+    )
+    assert any(
+        entry["event"] == "tool_call"
+        and entry["decision"] == "deny"
+        and entry["reason"] == "taint_update_failed"
+        for entry in entries
+    )
+
+
+def test_call_guard_detects_deleted_shared_store(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    write_descriptor_repo(repo, [READ_TOOL, WRITE_TOOL, SEARCH_TOOL, SEND_TOOL], server=True)
+    issuer = generate_keypair(tmp_path / "issuer")
+    audit_key = generate_keypair(tmp_path / "audit-keys")
+    policy_path = tmp_path / "policy.json"
+    build_call_policy(
+        target=repo,
+        server_id="test-server",
+        signing_key=issuer.private_key_path,
+        out=policy_path,
+        path_prefixes=["workspace"],
+    )
+    audit_dir = tmp_path / "audit"
+    store = tmp_path / "shared-taint.json"
+    proc = _start_guard(
+        repo,
+        policy_path,
+        issuer.public_key_path,
+        audit_dir,
+        audit_key.private_key_path,
+        issuer.private_key_path,
+        taint_store=store,
+    )
+    try:
+        assert store.exists()
+        store.unlink()
+        denied = _send(
+            proc,
+            _tool_call("write_file", {"path": "workspace/b", "content": "x"}, None, 3),
+        )
+        assert denied["error"]["data"]["reason"] == "token_mint_failed"
+    finally:
+        assert proc.stdin is not None
+        proc.stdin.close()
+        proc.wait(timeout=15)
+    entries = _audit_entries(audit_dir)
+    assert any(
+        entry["event"] == "tool_call"
+        and entry["decision"] == "deny"
+        and entry["reason"] == "token_mint_failed"
+        for entry in entries
+    )
+    assert not any(
+        entry["event"] == "tool_call" and entry["decision"] == "allow" for entry in entries
+    )
 
 
 def test_call_guard_approval_command_can_authorize_one_tainted_call(tmp_path: Path) -> None:

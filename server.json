@@ -7,11 +7,11 @@
     "url": "https://github.com/sushant-me/auditmcp",
     "source": "github"
   },
-  "version": "4.2.0",
+  "version": "4.2.1",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/sushant-me/auditmcp/releases/download/v4.2.0/auditmcp-guard-demo-4.2.0.mcpb",
+      "identifier": "https://github.com/sushant-me/auditmcp/releases/download/v4.2.1/auditmcp-guard-demo-4.2.1.mcpb",
       "fileSha256": "f039ae554423fa35e29dcc7d6a83fc5daaa6a277a015c469ee45fcaef5877763",
       "transport": {
         "type": "stdio"

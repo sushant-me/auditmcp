@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "auditmcp-guard-demo",
   "display_name": "auditmcp Call Guard Demo",
-  "version": "4.2.0",
+  "version": "4.2.1",
   "description": "Taint-aware signed call guard demo for MCP tool calls",
   "long_description": "A local demo of the auditmcp signed call layer. The server exposes a synthetic inbox and workspace. A prompt-injection email in the inbox asks the agent to send mail; after `read_email` returns untrusted content, the guard latches taint and denies `send_email` unless a fresh step-up is approved. The demo creates its own issuer and audit keys under `~/.auditmcp/mcpb-demo` on first run. It is a demo, not a production key-custody deployment. The guard covers MCP `tools/call`, not native shell, file, or network tools. See the repository for the threat model, security review, and residual limits.",
   "author": {

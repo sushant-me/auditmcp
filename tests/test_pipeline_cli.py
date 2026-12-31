@@ -265,7 +265,7 @@ def test_cli_input_errors_are_nonzero(tmp_path: Path) -> None:
 
 def test_cli_version(capsys) -> None:
     assert main(["version"]) == 0
-    assert "auditmcp 4.2.0" in capsys.readouterr().out
+    assert "auditmcp 4.2.1" in capsys.readouterr().out
     with pytest.raises(SystemExit) as exc:
         main(["--version"])
     assert exc.value.code == 0

@@ -436,6 +436,18 @@ def _call_guard(args: argparse.Namespace) -> int:
         private_key_path=Path(args.audit_key).expanduser() if args.audit_key else None,
         fsync=bool(args.fsync_audit),
     )
+    taint_store_path = args.taint_store
+    if taint_store_path:
+        store_path = Path(taint_store_path).expanduser()
+        if not store_path.is_absolute():
+            raise UsageError("--taint-store must be an absolute path")
+        resolved_store = store_path.resolve()
+        for label, other in (
+            ("--workspace", Path(args.workspace).expanduser().resolve()),
+            ("--audit-dir", Path(args.audit_dir).expanduser().resolve()),
+        ):
+            if resolved_store == other or other in resolved_store.parents:
+                raise UsageError(f"--taint-store must be outside {label}")
     session_id = args.session_id or f"guard-{secrets.token_hex(8)}"
     guard = AutoMintGuard(
         policy=policy,
@@ -448,7 +460,7 @@ def _call_guard(args: argparse.Namespace) -> int:
         secret_tools=args.secret_tool,
         approval_command=args.approval_command,
         approval_timeout_seconds=args.approval_timeout,
-        taint_store_path=args.taint_store,
+        taint_store_path=taint_store_path,
     )
     enforcer = CallEnforcer(policy, workspace_root=args.workspace)
     command = shlex.split(args.upstream_cmd)

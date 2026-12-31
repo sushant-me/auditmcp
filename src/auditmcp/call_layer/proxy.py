@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import inspect
 import math
 import os
 import queue
@@ -47,7 +48,38 @@ ALLOWED_SERVER_NOTIFICATIONS = frozenset(
 
 TokenMinter = Callable[[str, Mapping[str, Any]], Mapping[str, Any]]
 ToolResultHook = Callable[[str, Mapping[str, Any], Mapping[str, Any]], None]
-ToolForwardHook = Callable[[str, Mapping[str, Any]], None]
+ToolForwardHook = Callable[[str, Mapping[str, Any], Mapping[str, Any] | None], None]
+
+
+def _hook_accepts_token(hook: Callable[..., Any]) -> bool:
+    """Return whether a forward hook can receive the minted token as a third argument."""
+
+    try:
+        signature = inspect.signature(hook)
+    except (TypeError, ValueError):
+        return True
+    parameters = list(signature.parameters.values())
+    if any(parameter.kind == inspect.Parameter.VAR_POSITIONAL for parameter in parameters):
+        return True
+    positional = [
+        parameter
+        for parameter in parameters
+        if parameter.kind
+        in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    return len(positional) >= 3
+
+
+def _call_forward_hook(
+    hook: Callable[..., None],
+    tool: str,
+    arguments: Mapping[str, Any],
+    token: Mapping[str, Any] | None,
+) -> None:
+    if _hook_accepts_token(hook):
+        hook(tool, arguments, token)
+    else:
+        hook(tool, arguments)
 
 
 @dataclass
@@ -656,6 +688,28 @@ class StdioCallProxy:
                 token_id=decision.token_id,
             )
             return
+        if self.on_tool_forwarded is not None:
+            try:
+                _call_forward_hook(
+                    self.on_tool_forwarded,
+                    tool,
+                    arguments,
+                    token if isinstance(token, Mapping) else None,
+                )
+            except Exception as exc:
+                self._fatal = True
+                self._stop.set()
+                self._deny_call(
+                    request_id,
+                    decision,
+                    reason="taint_update_failed",
+                    detail=str(exc),
+                    tool=tool,
+                    arguments_sha256=args_sha,
+                    context_taint=decision.context_taint,
+                    token_id=decision.token_id,
+                )
+                return
         try:
             seq = self._audit(
                 event="tool_call",
@@ -676,18 +730,6 @@ class StdioCallProxy:
                 {"reason": "audit_write_failed", "policy_sha256": self.enforcer.policy.sha256},
             )
             return
-        if self.on_tool_forwarded is not None:
-            try:
-                self.on_tool_forwarded(tool, arguments)
-            except Exception as exc:
-                self._fatal = True
-                self._send_client_error(
-                    request_id,
-                    DENIED_CODE,
-                    "auditmcp call layer failed closed before forwarding",
-                    {"reason": "taint_update_failed", "detail": str(exc)},
-                )
-                return
         sanitized = self._sanitized_call(payload, params)
         if not self._store_pending(
             pending_key,

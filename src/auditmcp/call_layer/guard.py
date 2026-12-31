@@ -31,6 +31,17 @@ from .taint import SECRET, UNTRUSTED
 from .taint_store import SharedTaintStore
 
 
+def _token_context_taint(token: Mapping[str, Any]) -> int:
+    try:
+        payload = token["chain"][-1]["payload"]
+        taint = payload["context_taint"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise CallLayerError("capability token is malformed for taint revalidation") from exc
+    if isinstance(taint, bool) or not isinstance(taint, int) or taint < 0 or taint & ~3:
+        raise CallLayerError("capability token taint is invalid")
+    return taint
+
+
 class AutoMintGuard:
     """Mint per-call tokens and maintain the monotonic session taint latch."""
 
@@ -80,20 +91,20 @@ class AutoMintGuard:
                 issuer_public_hex=policy.issuer_public_key_hex,
                 issuer_fingerprint=policy.issuer_fingerprint,
             )
-            self._refresh_taint(record=False)
+            self.taint_store.ensure_initialized()
 
     @property
     def taint(self) -> int:
-        self._refresh_taint(record=False)
+        self._refresh_taint()
         with self._lock:
             return self._taint
 
-    def _refresh_taint(self, *, record: bool) -> None:
+    def _refresh_taint(self) -> None:
         """Import shared-session taint before a decision.
 
         A tampered or cross-session store raises, which makes the caller fail
-        closed. Imported bits are recorded once in this guard's chain when a
-        record is requested, so a denial shows where its taint came from.
+        closed. Every newly imported bit is recorded in this guard's chain, so
+        a denial shows where its taint came from.
         """
 
         if self.taint_store is None:
@@ -107,16 +118,15 @@ class AutoMintGuard:
                 return
             self._taint |= shared
             taint = self._taint
-        if record:
-            self.audit.append(
-                event="taint_latch",
-                decision="imported",
-                reason="shared_store",
-                session_id=self.session_id,
-                subject=self.subject,
-                context_taint=taint,
-                policy_sha256=self.policy.sha256,
-            )
+        self.audit.append(
+            event="taint_latch",
+            decision="imported",
+            reason="shared_store",
+            session_id=self.session_id,
+            subject=self.subject,
+            context_taint=taint,
+            policy_sha256=self.policy.sha256,
+        )
 
     def _approve(self, tool: str, arguments: Mapping[str, Any], args_sha: str) -> bool:
         if not self.approval_command:
@@ -157,7 +167,7 @@ class AutoMintGuard:
         return completed.returncode == 0
 
     def mint_token(self, tool: str, arguments: Mapping[str, Any]) -> Mapping[str, Any]:
-        self._refresh_taint(record=True)
+        self._refresh_taint()
         taint = self.taint
         args_sha = canonical_sha256(arguments)
         rule = self.policy.tool(tool)
@@ -183,8 +193,24 @@ class AutoMintGuard:
             arguments_sha256=args_sha,
         )
 
-    def _latch(self, tool: str, arguments: Mapping[str, Any]) -> None:
-        self._refresh_taint(record=True)
+    def _latch(
+        self,
+        tool: str,
+        arguments: Mapping[str, Any],
+        *,
+        token: Mapping[str, Any] | None = None,
+    ) -> None:
+        self._refresh_taint()
+        if token is not None:
+            token_taint = _token_context_taint(token)
+            rule = self.policy.tool(tool)
+            risky = bool(rule is not None and (rule.risk >= 1 or rule.outbound))
+            with self._lock:
+                current = self._taint
+            if risky and current & ~token_taint:
+                raise CallLayerError(
+                    "shared taint changed before forwarding; refusing a stale capability"
+                )
         rule = self.policy.tool(tool)
         bits = 0
         reasons: list[str] = []
@@ -198,12 +224,26 @@ class AutoMintGuard:
             return
         with self._lock:
             before = self._taint
-            combined = before | bits
-        if self.taint_store is not None:
-            combined = self.taint_store.add_bits(combined)
-        with self._lock:
-            self._taint = combined
-        if combined == before:
+            proposed = before | bits
+            if self.taint_store is not None:
+                merged = self.taint_store.add_bits(proposed)
+            else:
+                merged = proposed
+            self._taint |= merged
+            taint = self._taint
+        own_added = bits & ~before
+        store_new = taint & ~(before | bits)
+        if store_new:
+            self.audit.append(
+                event="taint_latch",
+                decision="imported",
+                reason="shared_store",
+                session_id=self.session_id,
+                subject=self.subject,
+                context_taint=taint,
+                policy_sha256=self.policy.sha256,
+            )
+        if not own_added:
             return
         self.audit.append(
             event="taint_latch",
@@ -213,14 +253,19 @@ class AutoMintGuard:
             subject=self.subject,
             tool=tool,
             arguments_sha256=canonical_sha256(arguments),
-            context_taint=combined,
+            context_taint=taint,
             policy_sha256=self.policy.sha256,
         )
 
-    def on_tool_forwarded(self, tool: str, arguments: Mapping[str, Any]) -> None:
-        """Latch taint before forwarding, so pipelined calls cannot race it."""
+    def on_tool_forwarded(
+        self,
+        tool: str,
+        arguments: Mapping[str, Any],
+        token: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Revalidate shared taint, then latch local sources before forwarding."""
 
-        self._latch(tool, arguments)
+        self._latch(tool, arguments, token=token)
 
     def on_tool_result(
         self, tool: str, arguments: Mapping[str, Any], _payload: Mapping[str, Any]

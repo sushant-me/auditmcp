@@ -43,8 +43,18 @@ The wrapper takes configuration from environment variables:
 | `AUDITMCP_WORKSPACE` | Workspace used for path rules, default current directory |
 | `AUDITMCP_SUBJECT` | Audit subject, default `agent` |
 | `AUDITMCP_SESSION_ID` | Session label; defaults to a per-process id |
+| `AUDITMCP_TAINT_STORE` | Optional absolute path to a shared signed taint store, outside the workspace and audit directory |
 | `AUDITMCP_APPROVAL_COMMAND` | Optional step-up approval command |
 | `AUDITMCP_AUDIT_KEY` | Optional audit signing key override |
+
+For a cross-server session, set the same `AUDITMCP_SESSION_ID`,
+`AUDITMCP_SUBJECT`, issuer key, and `AUDITMCP_TAINT_STORE` on every guard, and
+use the same audit directory and audit key if you want one combined chain. The
+default per-process session id does not share taint. The store path must be
+absolute and the guard fails closed if the store is missing after startup,
+invalid, or replaced by a symlink or other non-regular file. See
+[`docs/CALL_LAYER.md`](../../docs/CALL_LAYER.md#cross-server-taint) for the
+store-custody and concurrency limits.
 
 Most clients accept the common `mcpServers` JSON shape. Replace the checkout,
 workspace, upstream command, and guard root with your own paths. Save it as

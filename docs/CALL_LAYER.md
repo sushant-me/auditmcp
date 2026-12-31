@@ -1,6 +1,6 @@
 # Signed Call Layer
 
-auditmcp 4.2.0 ships a runtime layer for MCP tool calls. Every `tools/call` is
+auditmcp 4.2.1 ships a runtime layer for MCP tool calls. Every `tools/call` is
 checked against a signed policy, a signed capability token, the session taint
 state, and a signed hash-chain audit log. The layer is deterministic and
 offline: no LLM, no cloud service, no hidden classifier.
@@ -18,8 +18,8 @@ Codex TUI on this machine, not a terminal-style replay. It shows the real
 sequence: Codex calls `audit.read_email`, the inbox content latches taint, and
 Codex's `audit.send_email` call is rejected before it reaches the tool. The
 recording and the evidence image were captured on 4.0.0; 4.0.1 hardened the
-implementation, 4.1.0 added any-client setup, and 4.2.0 adds optional
-cross-server taint with the same user-visible flow.
+implementation, 4.1.0 added any-client setup, 4.2.0 added optional
+cross-server taint, and 4.2.1 hardens it after an independent review.
 
 The same guard is wired into OpenCode, Codex, DeepSeek Harness, and Claude Code
 in [`integrations/`](../integrations/). The Codex recording is the shortest way
@@ -46,7 +46,7 @@ auditmcp version
 For a pinned release:
 
 ```bash
-uv tool install git+https://github.com/sushant-me/auditmcp@v4.2.0
+uv tool install git+https://github.com/sushant-me/auditmcp@v4.2.1
 ```
 
 Python 3.11 or newer is required. The call layer uses only `cryptography` and
@@ -151,8 +151,8 @@ policy build.
 
 For a one-click demo in a client that supports MCP Bundles, use
 `io.github.sushant-me/auditmcp-guard-demo` from the official MCP Registry or the
-`auditmcp-guard-demo-4.2.0.mcpb` asset on the
-[v4.2.0 release](https://github.com/sushant-me/auditmcp/releases/tag/v4.2.0).
+`auditmcp-guard-demo-4.2.1.mcpb` asset on the
+[v4.2.1 release](https://github.com/sushant-me/auditmcp/releases/tag/v4.2.1).
 On first start the bundle creates demo keys, a signed policy, and a synthetic
 inbox under `~/.auditmcp/mcpb-demo`, then runs `call-guard` over stdio. It is a
 demo, not a production key-custody setup. The launcher was tested against the
@@ -469,7 +469,7 @@ clients.
 
 A guard normally keeps taint in process memory for one upstream server. If one
 session uses two MCP servers, run a guard for each server with the same
-`--session-id`, `--subject`, issuer key, audit directory, and `--taint-store`:
+`--session-id`, `--subject`, issuer key, and `--taint-store`:
 
 ```bash
 # Guard A: mail read server
@@ -482,12 +482,25 @@ auditmcp call-guard ... --session-id shared --taint-store /secure/taint.json \
 ```
 
 The generic wrapper reads the same values from `AUDITMCP_SESSION_ID` and
-`AUDITMCP_TAINT_STORE`. The store is signed with the issuer key, updated under
-a POSIX file lock, and only ORs bits. A guard imports the shared bits before
-minting, records an `imported` taint-latch entry in its own audit chain, and
-fails closed if the store is invalid, tampered, for another session/subject, or
-unwritable. A token is still bound to one server; the store carries
-session-level lineage, not cross-agent delegation.
+`AUDITMCP_TAINT_STORE`; set `AUDITMCP_SUBJECT` too if you change the subject.
+The store path must be absolute and outside both the workspace and the audit
+directory. The guard creates a signed zero-bit record at startup, rejects
+symlinks and non-regular files, and fails closed if the store disappears or is
+unwritable. A guard records every newly imported bit as an `imported`
+`taint_latch` entry in its own audit chain, including when it starts after
+another guard has already latched taint. A token is still bound to one server;
+the store carries session-level lineage, not cross-agent delegation.
+
+Use the same audit directory and audit key on both guards if you want one
+combined chain. With separate audit directories, cross-server taint still
+works, but each guard records its own chain and its own `imported` entry.
+
+Before forwarding a high-risk or outbound call, the guard rechecks the
+capability against the current shared taint. If taint appeared after minting,
+the call is denied with `taint_update_failed` before an allow entry is written
+and before the call reaches the upstream server. For a content-returning tool,
+the taint latch is written and audited before the allow entry. If the latch or
+store write fails, the call is denied and no allow entry is written.
 
 Run the two-guard check:
 
@@ -498,9 +511,12 @@ uv run python examples/call-layer/cross_server_demo.py
 
 Expected: guard A allows `read_email`, guard B denies the tainted
 `send_email` as `tainted_call_requires_fresh_token`, the outbox stays empty,
-and the shared audit chain verifies. Rollback to an older valid store has the
-same external-checkpoint limit as audit-head rollback; keep the store outside
-the agent's write reach.
+and the shared audit chain verifies. The demo starts guard B only after guard A
+has latched taint, so it exercises the late-start import path. Rollback to an
+older valid store, or deletion before a guard observes the store, has the same
+external-custody limit as audit-head rollback; there is no built-in taint-store
+checkpoint. Keep the store and its lock directory outside the agent's write
+reach.
 
 ## The controls in plain terms
 
@@ -530,10 +546,10 @@ companion verifymcp corpus through the real stdio proxy:
 Every attack is made from an untrusted context. The taint-disabled row keeps
 signatures, trust levels, path/host rules, and audit; 7 attacks are stopped by
 static path/host constraints and 23 are not. The full layer stops all 30. All
-50 audit chains verified; the pure verification median was 589 microseconds
-(p95 1,017 microseconds) in the final 4.2.0 gate run, which ran under host load.
-The median proxy round trip was 4.42 milliseconds; the direct median was
-0.264 milliseconds. See
+50 audit chains verified; the pure verification median was 260 microseconds
+(p95 503 microseconds) in the final 4.2.1 gate run, which ran under host load.
+The median proxy round trip was 2.97 milliseconds; the direct median was
+0.042 milliseconds. See
 [`benchmarks/call_layer/run_eval.py`](../benchmarks/call_layer/run_eval.py).
 
 The benchmark's `allowed_hosts` intentionally includes the benchmark hosts so
@@ -569,10 +585,21 @@ policy should narrow `allowed_hosts` further.
   and one policy. Guards that front different MCP servers share taint only when
   they are configured with the same `--session-id`, `--subject`, issuer key, and
   `--taint-store` path. The store is signed, monotonic, and POSIX-locked; a
-  tampered or cross-session store fails closed. Rollback to an older valid store
-  has the same custody limit as audit-head rollback. It is not a cross-agent
-  delegation protocol; use separate sessions/subjects for agents that must not
-  share taint. See [`SPEC.md`](../SPEC.md#14-cross-server-taint-shared-session-store).
+  tampered, cross-session, deleted-after-start, or non-regular store fails
+  closed. Rollback to an older valid store, or deletion before a guard observes
+  it, has the same custody limit as audit-head rollback; there is no built-in
+  taint-store checkpoint. It is not a cross-agent delegation protocol; use
+  separate sessions/subjects for agents that must not share taint. A new guard
+  started after the store is deleted initializes a zero record, so keep the
+  store directory outside agent write reach.
+
+- **Concurrent cross-server calls are ordered by arrival, not by the client's
+  intent.** If a client pipelines an untrusted read and a high-risk call to
+  different guards, the high-risk call can be authorized and forwarded before
+  the read's taint is recorded. Revalidation blocks a stale capability when
+  shared taint already exists; it does not retroactively deny a call that
+  reached its guard first. Serialize calls if strict read-before-call ordering
+  is required. See [`SPEC.md`](../SPEC.md#14-cross-server-taint-shared-session-store).
 
 - **Local model quality varies.** The guard either allows or denies the call;
   it does not force a model to select the right tool. Use a model with reliable
@@ -602,12 +629,14 @@ so the next step is a Security IG or working-group sponsor for a SEP draft.
 
 The 4.0.0 call layer received an independent in-harness security review. The
 blocking findings were fixed in 4.0.1 and the final recheck verdict was SHIP.
-The findings, fixes, and residual limits are in
-[`SECURITY_REVIEW_4.0.1.md`](SECURITY_REVIEW_4.0.1.md). The 4.1.0 setup and
-4.2.0 cross-server changes were tested but were not separately reviewed. A
-design-partner and production deployment checklist is in [`ADOPTION.md`](ADOPTION.md).
+The findings, fixes, and residual limits for the 4.0.1 core are in
+[`SECURITY_REVIEW_4.0.1.md`](SECURITY_REVIEW_4.0.1.md). The 4.2.0 cross-server
+changes received an independent in-harness review; findings and fixes are in
+[`SECURITY_REVIEW_4.2.1.md`](SECURITY_REVIEW_4.2.1.md). The 4.1.0 setup changes
+were tested but did not receive a separate independent review. A design-partner
+and production deployment checklist is in [`ADOPTION.md`](ADOPTION.md).
 
 ## License
 
-auditmcp 4.2.0 is licensed under Apache-2.0. See [`LICENSE`](../LICENSE) and
+auditmcp 4.2.1 is licensed under Apache-2.0. See [`LICENSE`](../LICENSE) and
 [`NOTICE`](../NOTICE).

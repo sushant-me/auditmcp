@@ -53,13 +53,14 @@ misses.
 
 For a one-click demonstration in an MCP Bundle client, the
 `io.github.sushant-me/auditmcp-guard-demo` bundle is listed in the official MCP
-Registry and attached to the v4.2.0 release. It creates local demo state on
+Registry and attached to the v4.2.1 release. It creates local demo state on
 first run and is not a production deployment. See
 [`mcpb/README.md`](../mcpb/README.md) for the checksum and build steps.
 
 If one session uses two MCP servers, run one guard per server with the same
-`--session-id`, `--subject`, issuer key, audit directory, and `--taint-store`
-path. Guard A can then read untrusted content while guard B imports the shared
+`--session-id`, `--subject`, issuer key, and absolute `--taint-store` path.
+Use the same audit directory and audit key as well if you want one combined
+chain. Guard A can then read untrusted content while guard B imports the shared
 taint and denies a tainted high-risk call. The store is signed and monotonic,
 but a token is still bound to one server; it is session-level lineage, not
 cross-agent delegation. Run:
@@ -116,6 +117,17 @@ truncate the suffix.
       digest and is not an unconditional allow.
 - [ ] `call-verify-chain --public-key KEY --checkpoint HEAD` is run with a
       trusted key and an external head checkpoint.
+- [ ] The taint store and its lock directory are outside the agent's write
+      reach, and the store path is absolute. The guard initializes a zero-bit
+      record at startup; a later deletion or non-regular replacement fails
+      closed, but a new guard started after deletion initializes a fresh zero
+      record.
+- [ ] A rollback plan exists for the taint store. There is no built-in
+      taint-store checkpoint; retain an external copy of the signed record or
+      an anchor if rollback detection matters.
+- [ ] Cross-server calls that must follow a strict read-before-high-risk order
+      are serialized by the client. A pipelined high-risk call that reaches its
+      guard first can be forwarded before the read's taint is recorded.
 - [ ] Client version and model behavior are recorded; local 7B models may fail
       to select tools even when the guard is correct.
 
@@ -132,9 +144,13 @@ truncate the suffix.
   rewrite code or read keys is outside its boundary.
 - Cross-server taint requires a shared store with the same issuer key and
   session/subject on every guard. The store is signed and monotonic, but
-  rollback to an older valid record has the same external-checkpoint limit as
-  audit-head rollback. Keep the store outside the agent's write reach, and use
-  separate sessions/subjects for agents that must not share taint.
+  rollback to an older valid record, or deletion before a guard observes the
+  store, has the same external-custody limit as audit-head rollback. There is
+  no built-in taint-store checkpoint. Keep the store and lock directory outside
+  the agent's write reach, and use separate sessions/subjects for agents that
+  must not share taint. If the client pipelines calls across guards, the guard
+  that receives a high-risk call first can authorize it before a concurrent
+  read records taint; serialize calls when strict ordering is required.
 
 ## Feedback we want
 
