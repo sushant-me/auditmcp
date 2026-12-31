@@ -79,7 +79,11 @@ addopts = "-q"
 target-version = "py311"
 line-length = 100
 src = ["src", "tests", "benchmarks"]
-extend-exclude = ["benchmarks/vulnerable_servers", "benchmarks/benign_servers"]
+extend-exclude = [
+  "benchmarks/vulnerable_servers",
+  "benchmarks/benign_servers",
+  "mcpb",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC", "SIM", "RUF"]
