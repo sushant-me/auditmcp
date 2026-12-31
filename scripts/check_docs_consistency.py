@@ -109,6 +109,7 @@ def main() -> int:
         ROOT / "docs" / "SECURITY_REVIEW_4.0.1.md",
         ROOT / "docs" / "ADOPTION.md",
         ROOT / "docs" / "blog" / "call-layer.html",
+        ROOT / "docs" / "llms.txt",
     ):
         if not asset.is_file():
             errors.append(f"{asset.relative_to(ROOT)} is missing")
