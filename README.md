@@ -603,6 +603,14 @@ Contributions are welcome. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and
 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Rule changes should include a true
 positive, a benign near miss, and a full `./scripts/verify.sh` result.
 
+## If this is useful
+
+A star helps other MCP users find the project. More useful than a star: run
+`scripts/quickstart_guard.sh` on one real MCP server and open an issue with the
+taint label that was wrong, the benign workflow that broke, or the evidence
+that was hard to use. Design-partner details are in
+[`docs/ADOPTION.md`](docs/ADOPTION.md).
+
 ## License
 
 Apache License 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Versions up to 3.1.2 were MIT;
