@@ -4,19 +4,19 @@ build-backend = "hatchling.build"
 
 [project]
 name = "auditmcp"
-version = "3.1.2"
-description = "Deterministic, fail-closed pre-deployment security auditor for MCP servers and AI agent supply chains"
+version = "4.0.0"
+description = "Deterministic pre-deployment auditor and signed, taint-aware call guard for MCP servers and AI agent tool calls"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 authors = [{ name = "Sushant Poudel" }]
-keywords = ["mcp", "security", "supply-chain", "sarif", "ed25519", "ai-agents"]
+keywords = ["mcp", "security", "supply-chain", "sarif", "ed25519", "ai-agents", "capability-tokens", "taint-tracking"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Intended Audience :: Information Technology",
-  "License :: OSI Approved :: MIT License",
+  "License :: OSI Approved :: Apache Software License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -25,7 +25,7 @@ classifiers = [
   "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = [
-  "cryptography>=43.1.2",
+  "cryptography>=44.0.0",
   "httpx>=0.27.0",
   "mcp>=2.4.0,<3",
   "pathspec>=0.12.0",

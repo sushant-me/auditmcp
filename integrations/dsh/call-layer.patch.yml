@@ -1,0 +1,35 @@
+# DSH overlay for the live auditmcp call-guard demo.
+# Usage:
+#   OLLAMA_API_KEY=ollama dsh --profile headless --patch integrations/dsh/call-layer.patch.yml "..."
+# Set AUDITMCP_DEMO_ROOT if the demo is not at $HOME/auditmcp-demo.
+- id: llm-pi-ai
+  config:
+    providers:
+      ollama-local:
+        displayName: Ollama (local)
+        api: openai-completions
+        apiKeyEnv: OLLAMA_API_KEY
+        baseURL: http://127.0.0.1:11434/v1
+        models:
+          - id: qwen25-16k:latest
+            name: Qwen 2.5 16K (local)
+            contextWindow: 16384
+- id: agent-default-model
+  config:
+    provider: ollama-local
+    model: qwen25-16k:latest
+- insert:
+    - id: audit-call-guard-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: audit
+        transport: stdio
+        command: /home/logic/sushant/auditmcp/integrations/call_guard_live.py
+        cwd: /home/logic/auditmcp-demo
+        failOnStartupError: true
+# The local 7B demo model is overwhelmed by the full skill catalog. Real
+# DSH sessions can keep skills enabled; disable them only for this local demo.
+- id: skill-filesystem
+  disabled: true
+- id: upstream-skills
+  disabled: true

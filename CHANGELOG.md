@@ -1,5 +1,62 @@
 # Changelog
 
+## 4.0.0 - 2026-12-31 (Signed Call Layer)
+
+### Added
+
+- **Signed call layer** for MCP `tools/call`: Ed25519 capability tokens with
+  monotonic attenuation, a taint latch for untrusted and secret context, a
+  fail-closed stdio enforcement proxy, and a signed SHA-256 audit chain.
+- `auditmcp call-policy`, `call-mint`, `call-attenuate`, `call-check`,
+  `call-proxy`, `call-guard`, and `call-verify-chain` commands.
+- **`call-guard`**: real-client adapter that mints per-call tokens, tracks taint
+  from untrusted tool output, and works as an ordinary stdio MCP server for
+  OpenCode, Codex, and DeepSeek Harness.
+- Offline HTML evidence view via `auditmcp call-verify-chain --html`.
+- Real local live demo (`examples/call-layer/`) with a 12-tool mail/file server,
+  setup script, and one-command demo client.
+- Side-by-side evaluation (`benchmarks/call_layer/`) over the companion
+  verifymcp 30-attack and 20-benign corpus: 30/30 attacks reach the tool without
+  the layer, 23/30 with taint disabled, 0/30 with the full layer, and 20/20
+  benign calls allowed.
+- OpenCode, Codex, and DeepSeek Harness integration configs, capture excerpts,
+  and a screen recording of the Codex TUI showing the guard deny a tainted
+  `send_email` call.
+- Standards proposal draft for an MCP Call Verification extension in
+  `docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md`.
+
+### Changed
+
+- Licensed under Apache-2.0 from 4.0.0, with an explicit patent grant for
+  adoption and standards work. Versions up to 3.1.2 remain MIT.
+- Project description and citation metadata now cover both the pre-deployment
+  auditor and the runtime call layer.
+- Call policy tool rules can mark `untrusted_source` and `secret_source`;
+  policies signed before 4.0.0 remain valid with the same digest.
+
+### Security
+
+- Tainted high-risk calls require a fresh short-lived token. The default is fail
+  closed; a fresh token requires an operator-configured approval command for the
+  exact tool and arguments digest.
+- Server tool definitions are bound to the signed policy digest; a changed tool
+  description or tool set fails closed.
+- Tokens are single-use; argument digests, tool binding, trust ceilings, and
+  attenuation monotonicity are enforced on every call.
+- Audit tampering, deletion, and reordering are detected by hash-chain and
+  signed-head verification.
+- Native agent shell/file/network tools remain outside the MCP call layer and
+  must be restricted separately; this boundary is documented in `docs/CALL_LAYER.md`.
+
+### Verification
+
+- 344 tests pass on Python 3.11.18.
+- 50/50 protected benchmark sessions produced valid audit chains.
+- Pure verification median 263 microseconds, p95 386 microseconds on the
+  release host.
+- Real OpenCode, Codex, and DeepSeek Harness runs each allowed `read_email`,
+  latched taint, and denied `send_email`; the outbox stayed empty.
+
 ## 3.1.2 - 2026-12-25
 
 ### Fixed

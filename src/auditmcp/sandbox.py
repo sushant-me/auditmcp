@@ -45,7 +45,7 @@ SandboxStatus = Literal[
     "failed",
 ]
 
-DEFAULT_IMAGE = "auditmcp-sandbox:3.1.2"
+DEFAULT_IMAGE = "auditmcp-sandbox:4.0.0"
 SANDBOX_LABEL = "AUDITMCP_SANDBOX=1"
 SANDBOX_UID_GID = "65534:65534"
 CONTAINER_TARGET = "/opt/target"

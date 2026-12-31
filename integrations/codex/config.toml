@@ -1,0 +1,4 @@
+# Add to $CODEX_HOME/config.toml, or run:
+#   codex mcp add audit -- /home/logic/sushant/auditmcp/integrations/call_guard_live.py
+[mcp_servers.audit]
+command = "/home/logic/sushant/auditmcp/integrations/call_guard_live.py"

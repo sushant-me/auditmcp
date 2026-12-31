@@ -97,7 +97,7 @@ def test_release_workflow_and_product_files_are_present() -> None:
 def test_pyproject_packages_rules_vendor_and_dockerfile() -> None:
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert 'name = "auditmcp"' in text
-    assert 'version = "3.1.2"' in text
+    assert 'version = "4.0.0"' in text
     assert '"rules" = "auditmcp/rules"' in text
     assert '"vendor/verifymcp" = "auditmcp/_vendor/verifymcp"' in text
     assert '"docker/Dockerfile.sandbox" = "auditmcp/rules/Dockerfile.sandbox"' in text
@@ -144,12 +144,13 @@ def test_readme_documents_limitations_and_commands() -> None:
     assert "No LLM" in text or "no LLM" in text.lower() or "zero LLM" in text
 
 
-def test_license_is_mit_and_security_policy_exists() -> None:
+def test_license_is_apache_and_security_policy_exists() -> None:
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
-    assert license_text.startswith("MIT License")
-    assert "Permission is hereby granted" in license_text
+    assert "Apache License" in license_text
+    assert "Version 2.0" in license_text
+    assert "Apache-2.0" in (ROOT / "NOTICE").read_text(encoding="utf-8")
     assert "Reporting a vulnerability" in (ROOT / "SECURITY.md").read_text(encoding="utf-8")
     cff = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
-    assert cff["version"] == "3.1.2"
-    assert cff["license"] == "MIT"
+    assert cff["version"] == "4.0.0"
+    assert cff["license"] == "Apache-2.0"
     assert cff["authors"][0]["family-names"] == "Poudel"

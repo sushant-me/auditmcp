@@ -88,6 +88,31 @@ def main() -> int:
     if digest and digest not in bench_text:
         errors.append("benchmark determinism digest is not recorded in docs/BENCHMARKS.md")
 
+    call_results_path = ROOT / "benchmarks" / "results" / "call-layer.json"
+    if not call_results_path.is_file():
+        errors.append("benchmarks/results/call-layer.json is missing")
+    else:
+        call_results = json.loads(call_results_path.read_text(encoding="utf-8"))
+        call_version = str(call_results.get("tool", {}).get("version", ""))
+        if call_version != version:
+            errors.append(
+                f"call-layer.json version {call_version!r} != project version {version!r}"
+            )
+
+    for asset in (
+        ROOT / "docs" / "assets" / "call-layer-evidence.png",
+        ROOT / "docs" / "assets" / "call-layer-evidence.html",
+        ROOT / "docs" / "assets" / "auditmcp-call-layer-codex-ui.mp4",
+        ROOT / "docs" / "CALL_LAYER.md",
+    ):
+        if not asset.is_file():
+            errors.append(f"{asset.relative_to(ROOT)} is missing")
+
+    if "docs/assets/auditmcp-call-layer-codex-ui.mp4" not in readme:
+        errors.append("README.md does not reference the call-layer UI video")
+    if "docs/CALL_LAYER.md" not in readme:
+        errors.append("README.md does not reference docs/CALL_LAYER.md")
+
     if errors:
         for error in errors:
             print(f"DOCS ERROR: {error}", file=sys.stderr)

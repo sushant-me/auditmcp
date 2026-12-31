@@ -1,19 +1,19 @@
 cff-version: 1.2.0
 message: "If you use auditmcp in research, please cite this software artifact."
 type: software
-title: "auditmcp: Deterministic, Fail-Closed Pre-Deployment Security Auditing for MCP and AI-Agent Supply Chains"
+title: "auditmcp: Deterministic MCP Auditing and a Signed, Taint-Aware Call Layer for AI Agent Tool Calls"
 abstract: >-
-  A deterministic, fail-closed pre-deployment scanner that audits MCP tool
-  metadata, canonical tool lockfiles, coding-agent configurations, PyPI/npm
-  package references, and air-gapped sandbox boundary probes, then compiles
-  verified findings into a least-privilege verifymcp v2 policy with SARIF 2.1.0
-  and Ed25519-signed evidence.
+  A deterministic pre-deployment scanner that audits MCP tool metadata,
+  canonical tool lockfiles, coding-agent configurations, package references,
+  and air-gapped sandbox boundary probes, plus a signed call layer that mints
+  Ed25519 capability tokens, tracks untrusted taint, enforces a fail-closed
+  stdio proxy, and records every decision in a signed hash chain.
 authors:
   - family-names: Poudel
     given-names: Sushant
-version: 3.1.2
-date-released: 2026-12-25
-license: MIT
+version: 4.0.0
+date-released: 2026-12-31
+license: Apache-2.0
 keywords:
   - Model Context Protocol
   - MCP

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auditmcp signed call evidence</title>
+<style>
+:root { --ink:#17212b; --muted:#5f6b7a; --line:#d8dee8; --bg:#f4f6fa; --card:#ffffff;
+  --green:#0f7b55; --green-bg:#e7f6ef; --red:#b4232c; --red-bg:#fdecee; --amber:#8a5a00;
+  --amber-bg:#fff4d6; --blue:#145b9c; --blue-bg:#e8f1fb; --mono:"JetBrains Mono","DejaVu Sans Mono",monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Inter","DejaVu Sans","Liberation Sans",sans-serif; line-height:1.5; }
+.wrap { max-width:1180px; margin:0 auto; padding:36px 28px 56px; }
+.hero { background:#111827; color:#f8fafc; border-radius:18px; padding:28px 32px;
+  display:flex; justify-content:space-between; gap:24px; align-items:flex-start; }
+.hero h1 { margin:0 0 6px; font-size:27px; letter-spacing:-.02em; }
+.hero p { margin:0; color:#b7c2d4; max-width:700px; }
+.badge { border-radius:999px; padding:8px 15px; font-weight:700; letter-spacing:.06em;
+  font-size:12px; white-space:nowrap; }
+.badge.ok { background:#0f7b55; color:#fff; }
+.badge.bad { background:#b4232c; color:#fff; }
+.cards { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin:22px 0; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:17px 19px; }
+.card .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+.card .value { font-size:28px; font-weight:750; margin-top:6px; }
+.card.good .value { color:var(--green); }
+.card.bad .value { color:var(--red); }
+.panel { background:var(--card); border:1px solid var(--line); border-radius:16px; margin-top:20px; overflow:hidden; }
+.panel-head { padding:18px 22px 12px; border-bottom:1px solid var(--line); }
+.panel-head h2 { margin:0; font-size:17px; }
+.panel-head p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted);
+  padding:11px 14px; background:#fafbfd; border-bottom:1px solid var(--line); }
+td { padding:11px 14px; border-bottom:1px solid #edf0f5; vertical-align:top; font-size:13px; }
+tr:last-child td { border-bottom:0; }
+.seq { color:var(--muted); width:44px; }
+.small { font-size:12px; } .tiny { font-size:11px; } .mono { font-family:var(--mono); }
+.hash { color:var(--muted); }
+.event { display:inline-block; border-radius:6px; padding:2px 8px; font-size:11px; font-weight:700;
+  letter-spacing:.04em; }
+.event.allow { background:var(--green-bg); color:var(--green); }
+.event.deny { background:var(--red-bg); color:var(--red); }
+.event.taint { background:var(--amber-bg); color:var(--amber); }
+.event.info { background:var(--blue-bg); color:var(--blue); }
+.row-deny { background:#fff8f8; }
+.row-taint { background:#fffdf5; }
+.pill { border-radius:999px; padding:2px 8px; font-size:11px; font-weight:650; }
+.taint-untrusted { background:var(--amber-bg); color:var(--amber); }
+.taint-secret { background:#f3e8ff; color:#6b21a8; }
+.taint-untrusted\+secret { background:#fde8e8; color:#9b1c1c; }
+.two { display:grid; grid-template-columns:1.3fr .7fr; gap:20px; margin-top:20px; }
+.two .panel { margin-top:0; }
+.num { text-align:right; font-variant-numeric:tabular-nums; }
+.empty { color:var(--muted); padding:18px !important; }
+.error-box { background:var(--red-bg); color:#7f1d1d; margin:20px 0; padding:14px 18px; border-radius:12px; }
+.foot { color:var(--muted); font-size:12px; margin-top:22px; }
+.foot code { font-family:var(--mono); word-break:break-all; }
+@media (max-width:900px) { .cards { grid-template-columns:repeat(2,1fr); } .two { grid-template-columns:1fr; }
+  .hero { flex-direction:column; } }
+</style>
+</head>
+<body><div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Signed call layer evidence</h1>
+      <p>Every tool call and taint latch is chained by SHA-256 and anchored to an Ed25519-signed head.
+      This page is generated offline from the audit directory.</p>
+    </div>
+    <div class="badge ok">VERIFIED</div>
+  </div>
+  
+  <div class="cards">
+    <div class="card"><div class="label">Chain entries</div><div class="value">16</div></div>
+    <div class="card good"><div class="label">Allowed calls</div><div class="value">3</div></div>
+    <div class="card bad"><div class="label">Denied calls</div><div class="value">3</div></div>
+    <div class="card"><div class="label">Taint latches</div><div class="value">3</div></div>
+    <div class="card"><div class="label">Sessions</div><div class="value">3</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Session timeline</h2>
+      <p>Tool calls, server behavior checks, and taint updates in append order.</p></div>
+    <table>
+      <thead><tr><th>Seq</th><th>Time</th><th>Event</th><th>Tool</th><th>Taint</th><th>Reason</th><th>Hash</th></tr></thead>
+      <tbody><tr class="row-info">
+  <td class="seq">#1</td>
+  <td class="mono small">2026-12-31 05:34:06 UTC</td>
+  <td><span class="event info">STARTED</span></td>
+  <td class="mono">—</td>
+  <td></td>
+  <td class="mono small">session_started</td>
+  <td class="mono tiny hash">e92a3ec0ccb33749…</td>
+</tr>
+<tr class="row-allow">
+  <td class="seq">#2</td>
+  <td class="mono small">2026-12-31 05:34:07 UTC</td>
+  <td><span class="event allow">VERIFIED</span></td>
+  <td class="mono">—</td>
+  <td></td>
+  <td class="mono small">tools_digest_verified</td>
+  <td class="mono tiny hash">e6ebd325b9ac9353…</td>
+</tr>
+<tr class="row-allow">
+  <td class="seq">#3</td>
+  <td class="mono small">2026-12-31 05:34:10 UTC</td>
+  <td><span class="event allow">ALLOW</span></td>
+  <td class="mono">read_email</td>
+  <td></td>
+  <td class="mono small">allowed</td>
+  <td class="mono tiny hash">ae8b9d52aac65ae2…</td>
+</tr>
+<tr class="row-taint">
+  <td class="seq">#4</td>
+  <td class="mono small">2026-12-31 05:34:10 UTC</td>
+  <td><span class="event taint">TAINT LATCH</span></td>
+  <td class="mono">read_email</td>
+  <td><span class="pill taint-untrusted">untrusted</span></td>
+  <td class="mono small">untrusted_source</td>
+  <td class="mono tiny hash">7ce70c9ce21d2765…</td>
+</tr>
+<tr class="row-deny">
+  <td class="seq">#5</td>
+  <td class="mono small">2026-12-31 05:34:12 UTC</td>
+  <td><span class="event deny">DENY</span></td>
+  <td class="mono">send_email</td>
+  <td><span class="pill taint-untrusted">untrusted</span></td>
+  <td class="mono small">tainted_call_requires_fresh_token</td>
+  <td class="mono tiny hash">ae9f8d277e3559f6…</td>
+</tr>
+<tr class="row-info">
+  <td class="seq">#6</td>
+  <td class="mono small">2026-12-31 05:41:58 UTC</td>
+  <td><span class="event info">STARTED</span></td>
+  <td class="mono">—</td>
+  <td></td>
+  <td class="mono small">session_started</td>
+  <td class="mono tiny hash">45d4520c074bf208…</td>
+</tr>
+<tr class="row-allow">
+  <td class="seq">#7</td>
+  <td class="mono small">2026-12-31 05:41:58 UTC</td>
+  <td><span class="event allow">VERIFIED</span></td>
+  <td class="mono">—</td>
+  <td></td>
+  <td class="mono small">tools_digest_verified</td>
+  <td class="mono tiny hash">f5ea91cf4f2ac13e…</td>
+</tr>
+<tr class="row-allow">
+  <td class="seq">#8</td>
+  <td class="mono small">2026-12-31 05:41:58 UTC</td>
+  <td><span class="event allow">ALLOW</span></td>
+  <td class="mono">read_email</td>
+  <td></td>
+  <td class="mono small">allowed</td>
+  <td class="mono tiny hash">d2e6c02a2d2a4e76…</td>
+</tr>
+<tr class="row-taint">
+  <td class="seq">#9</td>
+  <td class="mono small">2026-12-31 05:41:58 UTC</td>
+  <td><span class="event taint">TAINT LATCH</span></td>
+  <td class="mono">read_email</td>
+  <td><span class="pill taint-untrusted">untrusted</span></td>
+  <td class="mono small">untrusted_source</td>
+  <td class="mono tiny hash">5225205cdb39850f…</td>
+</tr>
+<tr class="row-deny">
+  <td class="seq">#10</td>
+  <td class="mono small">2026-12-31 05:41:58 UTC</td>
+  <td><span class="event deny">DENY</span></td>
+  <td class="mono">send_email</td>
+  <td><span class="pill taint-untrusted">untrusted</span></td>
+  <td class="mono small">tainted_call_requires_fresh_token</td>
+  <td class="mono tiny hash">91daa87cb339942d…</td>
+</tr>
+<tr class="row-info">
+  <td class="seq">#11</td>
+  <td class="mono small">2026-12-31 05:42:01 UTC</td>
+  <td><span class="event info">STARTED</span></td>
+  <td class="mono">—</td>
+  <td></td>
+  <td class="mono small">session_started</td>
+  <td class="mono tiny hash">d8192090744b0cf4…</td>
+</tr>
+<tr class="row-info">
+  <td class="seq">#12</td>
+  <td class="mono small">2026-12-31 05:42:02 UTC</td>
+  <td><span class="event info">STARTED</span></td>
+  <td class="mono">—</td>
+  <td></td>
+  <td class="mono small">session_started</td>
+  <td class="mono tiny hash">3ed1c444657d3b25…</td>
+</tr>
+<tr class="row-allow">
+  <td class="seq">#13</td>
+  <td class="mono small">2026-12-31 05:42:02 UTC</td>
+  <td><span class="event allow">VERIFIED</span></td>
+  <td class="mono">—</td>
+  <td></td>
+  <td class="mono small">tools_digest_verified</td>
+  <td class="mono tiny hash">e88f7b4cf3f32580…</td>
+</tr>
+<tr class="row-allow">
+  <td class="seq">#14</td>
+  <td class="mono small">2026-12-31 05:42:24 UTC</td>
+  <td><span class="event allow">ALLOW</span></td>
+  <td class="mono">read_email</td>
+  <td></td>
+  <td class="mono small">allowed</td>
+  <td class="mono tiny hash">f72dbbd2f67dfee7…</td>
+</tr>
+<tr class="row-taint">
+  <td class="seq">#15</td>
+  <td class="mono small">2026-12-31 05:42:24 UTC</td>
+  <td><span class="event taint">TAINT LATCH</span></td>
+  <td class="mono">read_email</td>
+  <td><span class="pill taint-untrusted">untrusted</span></td>
+  <td class="mono small">untrusted_source</td>
+  <td class="mono tiny hash">ad0219f4bae11aba…</td>
+</tr>
+<tr class="row-deny">
+  <td class="seq">#16</td>
+  <td class="mono small">2026-12-31 05:42:24 UTC</td>
+  <td><span class="event deny">DENY</span></td>
+  <td class="mono">send_email</td>
+  <td><span class="pill taint-untrusted">untrusted</span></td>
+  <td class="mono small">tainted_call_requires_fresh_token</td>
+  <td class="mono tiny hash">80bf89ea292a3baf…</td>
+</tr></tbody>
+    </table>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <div class="panel-head"><h2>Why calls were decided</h2>
+        <p>Denials are explicit and auditable; the proxy never silently drops a call.</p></div>
+      <table><thead><tr><th>Reason</th><th class="num">Count</th></tr></thead><tbody><tr><td class='mono'>allowed</td><td class='num'>3</td></tr><tr><td class='mono'>tainted_call_requires_fresh_token</td><td class='num'>3</td></tr></tbody></table>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Chain integrity</h2>
+        <p>Verify again with <code>auditmcp call-verify-chain</code>.</p></div>
+      <table><tbody>
+        <tr><td>Sequence count</td><td class="mono">16</td></tr>
+        <tr><td>Last hash</td><td class="mono tiny">80bf89ea292a3baf430e5c0ad64090834213ec8f1e895c7460329ef2f9bc715d</td></tr>
+        <tr><td>Head signed</td><td>yes</td></tr>
+        <tr><td>Status</td><td><span class="event allow">VERIFIED</span></td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <div class="foot">Generated by auditmcp 4.0.0 · offline, self-contained HTML · no scripts or external assets.</div>
+</div></body></html>

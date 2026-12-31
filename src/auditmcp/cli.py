@@ -13,6 +13,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .call_layer.cli import add_subparsers as add_call_subparsers
+from .call_layer.cli import dispatch as dispatch_call_command
 from .config_scanner import RegistryOptions
 from .errors import (
     EXIT_FAIL_CLOSED,
@@ -177,6 +179,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sandbox_build = sub.add_parser("sandbox-build", help="build the default hardened sandbox image")
     sandbox_build.add_argument("--image", default=DEFAULT_IMAGE)
+
+    add_call_subparsers(sub)
 
     sub.add_parser("version", help="print the version")
     return parser
@@ -489,6 +493,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     try:
+        call_result = dispatch_call_command(args)
+        if call_result is not None:
+            return call_result
         if args.command == "scan":
             return asyncio.run(_cmd_scan(args))
         if args.command == "lock":

@@ -47,6 +47,9 @@ jobs:
       - name: Run three-pass 25/15 release gate
         run: uv run python benchmarks/run_bench.py --runs 3
 
+      - name: Run signed call layer evaluation
+        run: uv run python benchmarks/call_layer/run_eval.py --out benchmarks/results/call-layer.json
+
       - name: End-to-end CLI smoke gate
         run: |
           set -euo pipefail
@@ -73,6 +76,7 @@ jobs:
           retention-days: 14
           path: |
             benchmarks/results/benchmark.json
+            benchmarks/results/call-layer.json
             ci-out/report.json
             ci-out/report.html
             ci-out/sarif.json

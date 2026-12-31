@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "audit": {
+        "type": "local",
+        "command": [
+          "/home/logic/sushant/auditmcp/integrations/opencode_guard_relay.py"
+        ],
+        "enabled": true
+      }
+    }
+  }
+}

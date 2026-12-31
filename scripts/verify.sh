@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full local verification gate for auditmcp v3.1.2.
+# Full local verification gate for auditmcp v4.0.0.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -23,6 +23,9 @@ uv run python scripts/stress_100k.py
 
 echo "==> 3-run 25-vulnerable / 15-benign release gate"
 uv run python benchmarks/run_bench.py --runs 3
+
+echo "==> signed call layer side-by-side evaluation"
+uv run python benchmarks/call_layer/run_eval.py --out benchmarks/results/call-layer.json
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
