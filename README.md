@@ -113,7 +113,10 @@ and residual limits are recorded in
 [`docs/SECURITY_REVIEW_4.0.1.md`](docs/SECURITY_REVIEW_4.0.1.md). For deployment roles and a 20-minute evaluation, see [`docs/ADOPTION.md`](docs/ADOPTION.md).
 The draft MCP call-verification extension is in
 [`docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md`](docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md).
-The launch post is at [`docs/blog/call-layer.html`](docs/blog/call-layer.html).
+The launch post is at [`docs/blog/call-layer.html`](docs/blog/call-layer.html). Press assets:
+[logo](docs/assets/auditmcp-icon.png),
+[one-page brief](docs/assets/auditmcp-4.1.0-brief.pdf),
+[Codex UI recording](docs/assets/auditmcp-call-layer-codex-ui.mp4).
 
 ---
 

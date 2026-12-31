@@ -105,6 +105,7 @@ def main() -> int:
         ROOT / "docs" / "assets" / "auditmcp-call-layer-codex-ui.mp4",
         ROOT / "docs" / "assets" / "social-card.png",
         ROOT / "docs" / "assets" / "auditmcp-4.1.0-brief.pdf",
+        ROOT / "docs" / "assets" / "auditmcp-icon.png",
         ROOT / "docs" / "CALL_LAYER.md",
         ROOT / "docs" / "SECURITY_REVIEW_4.0.1.md",
         ROOT / "docs" / "ADOPTION.md",
