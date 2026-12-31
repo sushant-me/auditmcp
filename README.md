@@ -548,7 +548,7 @@ and [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md). Use the metadata in
 ```bibtex
 @software{poudel2026auditmcp,
   author  = {Poudel, Sushant},
-  title   = {auditmcp: Deterministic, Fail-Closed Pre-Deployment Security Auditing for MCP and AI-Agent Supply Chains},
+  title   = {auditmcp: Deterministic MCP Auditing and a Signed, Taint-Aware Call Layer for AI Agent Tool Calls},
   year    = {2026},
   version = {4.0.0},
   note    = {Companion to verifymcp v2.0.0}
