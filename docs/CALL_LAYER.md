@@ -404,6 +404,14 @@ policy should narrow `allowed_hosts` further.
 | `docs/assets/call-layer-evidence.png` | Real offline evidence report |
 | `docs/assets/auditmcp-call-layer-codex-ui.mp4` | Real Codex TUI screen recording |
 
+## Standards and community
+
+The draft MCP Call Verification proposal is in
+[`docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md`](standards/MCP_CALL_VERIFICATION_PROPOSAL.md).
+It was shared in the related MCP work-contract and tool-result taint threads
+in December 2026. New MCP GitHub Discussions require repository write access,
+so the next step is a Security IG or working-group sponsor for a SEP draft.
+
 ## Independent review
 
 The 4.0.0 call layer received an independent in-harness security review. The

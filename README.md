@@ -82,6 +82,8 @@ Full install, client, UI, and security-boundary documentation:
 [`docs/CALL_LAYER.md`](docs/CALL_LAYER.md). The 4.0.0 review, 4.0.1 fixes,
 and residual limits are recorded in
 [`docs/SECURITY_REVIEW_4.0.1.md`](docs/SECURITY_REVIEW_4.0.1.md).
+The draft MCP call-verification extension is in
+[`docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md`](docs/standards/MCP_CALL_VERIFICATION_PROPOSAL.md).
 
 ---
 

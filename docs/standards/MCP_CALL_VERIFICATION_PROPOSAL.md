@@ -5,6 +5,14 @@
 **Reference implementation:** auditmcp 4.0.1 (`auditmcp/call_layer/`)
 **Companion documents:** `SPEC.md`, `docs/CALL_LAYER.md`
 
+**Community threads (Dec 2026):**
+[work-contract layer](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/3215#discussioncomment-20937952),
+[tool-result taint model](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/3093#discussioncomment-20937969).
+A new discussion could not be opened from this account because MCP limits new
+GitHub Discussions to repository write access; new ideas start in the MCP
+Contributor Discord. A Security IG or working-group sponsor is the next step
+for a SEP draft.
+
 ## 1. Problem
 
 MCP standardizes discovery and invocation of tools. It does not standardize a
