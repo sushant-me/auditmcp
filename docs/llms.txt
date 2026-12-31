@@ -19,6 +19,7 @@ auditmcp scans MCP servers and agent configurations before deployment, then guar
 - 356 tests and a 100,000-check stress campaign.
 - The attack corpus is author-built and local. This is not an independent benchmark or a completeness claim.
 - The layer covers MCP `tools/call`, not native shell, file, or network tools.
+- Taint is per guard process and per server; cross-server lineage is an open gap.
 - The 4.0.1 core received an independent in-harness review with a final SHIP verdict. The 4.1.0 setup changes were tested but not separately reviewed.
 
 ## Security and standards

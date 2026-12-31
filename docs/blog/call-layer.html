@@ -253,6 +253,9 @@ but the Claude Desktop one-click installer was not tested in this environment.</
 <ul>
 <li>It covers MCP <code>tools/call</code>, not native shell, file, or network tools. Those
   need their own sandbox and egress policy.</li>
+<li>Taint is per guard process and per server. If two independent guards front two
+  MCP servers, taint latched in one is not visible to the other; cross-server
+  lineage is an open gap (the plan's T4 target).</li>
 <li>Taint labels are policy input. A local file read is not automatically
   untrusted unless the operator marks it.</li>
 <li>The guard holds the issuer key. On a shared host, run it under a separate
