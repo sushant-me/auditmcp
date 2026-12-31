@@ -1,0 +1,11 @@
+[project]
+name = "auditmcp-guard-demo"
+version = "4.1.0"
+description = "MCPB launcher for the auditmcp signed call guard demo"
+requires-python = ">=3.11"
+dependencies = [
+  "auditmcp @ git+https://github.com/sushant-me/auditmcp@v4.1.0",
+]
+
+[tool.uv]
+package = false

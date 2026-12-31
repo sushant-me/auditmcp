@@ -1,0 +1,9 @@
+auditmcp
+Copyright 2026 Sushant Poudel
+
+This product is licensed under the Apache License, Version 2.0. See LICENSE.
+
+Versions up to and including 3.1.2 were released under the MIT License.
+The signed call layer, real-client adapter, and evidence viewer introduced in
+4.0.0 are released under Apache-2.0 to provide an explicit patent grant for
+adoption and standards work.
