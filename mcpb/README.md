@@ -5,14 +5,14 @@ the 12-tool demo catalog, including `read_email` and `send_email`, through a
 guard that mints short-lived Ed25519 capabilities and latches taint.
 
 The demo is listed in the official MCP Registry as
-`io.github.sushant-me/auditmcp-guard-demo` (version 4.2.0, active):
+`io.github.sushant-me/auditmcp-guard-demo` (version 4.2.1, active):
 
 ```bash
 curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=io.github.sushant-me/auditmcp-guard-demo'
 ```
 
 The release asset is
-[`auditmcp-guard-demo-4.2.0.mcpb`](https://github.com/sushant-me/auditmcp/releases/download/v4.2.0/auditmcp-guard-demo-4.2.0.mcpb).
+[`auditmcp-guard-demo-4.2.1.mcpb`](https://github.com/sushant-me/auditmcp/releases/download/v4.2.1/auditmcp-guard-demo-4.2.1.mcpb).
 The SHA-256 is recorded in the release `SHA256SUMS` and in `server.json`.
 
 On first start it creates state under `~/.auditmcp/mcpb-demo`:
@@ -37,20 +37,20 @@ the [security review](https://github.com/sushant-me/auditmcp/blob/main/docs/SECU
 and the [adoption guide](https://github.com/sushant-me/auditmcp/blob/main/docs/ADOPTION.md)
 before using the guard on real infrastructure.
 
-Version 4.2.0 of the bundle installs auditmcp 4.2.0 from the pinned source
-commit `dcc927f` (the 4.2.0 release candidate).
+Version 4.2.1 of the bundle installs auditmcp 4.2.1 from the pinned source
+commit `c364e41` (the 4.2.1 release candidate).
 
 ## Build and validate
 
 The bundle is a uv-runtime MCP Bundle: `pyproject.toml` installs `auditmcp`
-from the pinned 4.2.0 source commit, and `src/server.py` prepares the demo
+from the pinned 4.2.1 source commit, and `src/server.py` prepares the demo
 state before executing `auditmcp call-guard`.
 
 ```bash
 npm install --prefix /tmp/mcpb-tools @anthropic-ai/mcpb
 /tmp/mcpb-tools/node_modules/.bin/mcpb validate mcpb/manifest.json
-/tmp/mcpb-tools/node_modules/.bin/mcpb pack mcpb /tmp/auditmcp-guard-demo-4.2.0.mcpb
-sha256sum /tmp/auditmcp-guard-demo-4.2.0.mcpb
+/tmp/mcpb-tools/node_modules/.bin/mcpb pack mcpb /tmp/auditmcp-guard-demo-4.2.1.mcpb
+sha256sum /tmp/auditmcp-guard-demo-4.2.1.mcpb
 ```
 
 The launcher was tested over the MCP stdio handshake with a real
