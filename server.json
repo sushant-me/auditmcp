@@ -12,7 +12,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/sushant-me/auditmcp/releases/download/v4.2.1/auditmcp-guard-demo-4.2.1.mcpb",
-      "fileSha256": "f039ae554423fa35e29dcc7d6a83fc5daaa6a277a015c469ee45fcaef5877763",
+      "fileSha256": "8e3befc9768e27b69f8ecd816221d0cacffcaf70630e9a02a53a704cd320229f",
       "transport": {
         "type": "stdio"
       }
