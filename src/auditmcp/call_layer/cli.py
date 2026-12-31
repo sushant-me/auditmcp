@@ -138,6 +138,10 @@ def add_subparsers(subparsers: argparse._SubParsersAction[argparse.ArgumentParse
     guard.add_argument("--session-id")
     guard.add_argument("--subject", default="agent")
     guard.add_argument("--trust-level", type=int, default=3)
+    guard.add_argument(
+        "--taint-store",
+        help="optional signed shared taint state for guards in one session",
+    )
     guard.add_argument("--untrusted-tool", action="append", default=[])
     guard.add_argument("--secret-tool", action="append", default=[])
     guard.add_argument("--approval-command")
@@ -444,6 +448,7 @@ def _call_guard(args: argparse.Namespace) -> int:
         secret_tools=args.secret_tool,
         approval_command=args.approval_command,
         approval_timeout_seconds=args.approval_timeout,
+        taint_store_path=args.taint_store,
     )
     enforcer = CallEnforcer(policy, workspace_root=args.workspace)
     command = shlex.split(args.upstream_cmd)

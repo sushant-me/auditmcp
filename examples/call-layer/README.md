@@ -7,6 +7,7 @@ commands, uses the network, or touches files outside the selected root.
 |---|---|
 | `setup_live.sh` | Create keys, signed policy, inbox, workspace, and empty outbox/audit under `$AUDITMCP_DEMO_ROOT` (default `$HOME/auditmcp-demo`) |
 | `demo_client.py` | One-command live proof: starts the guard, allows `read_email`, denies tainted `send_email`, verifies the chain, writes the HTML evidence |
+| `cross_server_demo.py` | Two guards in one session: guard A allows `read_email`, guard B imports shared taint and denies `send_email` |
 | `live_server.py` | Real local mail/file MCP server used by the demo; reads `mail/inbox.txt`, appends to `outbox/sent.jsonl`, and operates inside `workspace/` |
 | `server/` | 12-tool catalog and mock server used by the side-by-side benchmark |
 | `../../integrations/` | OpenCode, Codex, and DeepSeek Harness launchers and configs |

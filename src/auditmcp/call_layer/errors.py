@@ -23,6 +23,10 @@ class TokenError(CallLayerError):
     """Malformed, expired, forged, or over-broad capability token."""
 
 
+class TaintStoreError(CallLayerError):
+    """Malformed, tampered, or cross-session shared taint state."""
+
+
 class AuditChainError(CallLayerError):
     """Malformed or tampered audit chain or signed head."""
 

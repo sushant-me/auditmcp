@@ -537,31 +537,38 @@ full layer, while allowing 20/20 benign calls. Real OpenCode, Codex, DSH, and Cl
 sessions are captured in `integrations/captures/`; the Codex TUI screen
 recording is `docs/assets/auditmcp-call-layer-codex-ui.mp4`.
 
-## 14. Cross-Server Taint (Open Gap)
+## 14. Cross-Server Taint (Shared Session Store)
 
-The 4.1.0 implementation keeps taint in the guard process for one upstream
-server, and every capability token is bound to one server and one policy. If a
-client launches two independent guards for two MCP servers, taint latched in
-server A is not visible to server B. That is a real gap against the original
-plan's T4 (cross-server chain) target.
+The 4.1.0 implementation kept taint in one guard process for one upstream
+server, so two independent guards could not share taint. Version 4.2.0 adds an
+optional shared store for guards in the same session:
 
-A future extension can add a signed, monotonic taint store keyed by session and
-subject, shared by the guards in that session. Each guard would import the
-store before minting, latch new bits into it under a cross-process lock, and
-record the import in its own chain. The store would complement, not replace,
-the per-call token: the token still carries the taint bits, the store carries
-the session-level lineage.
+```bash
+auditmcp call-guard ... --session-id shared --taint-store /secure/taint.json
+```
 
-Open design questions:
+All guards that use the store must use the same `session_id`, `subject`,
+issuer key, and store path. The store is a small JSON record signed by the
+policy issuer key and contains `session_id`, `subject`, `issuer`, the two-bit
+taint summary, and a timestamp. It is updated under a POSIX file lock and only
+monotonically ORs bits.
 
-1. Should the lineage be a shared store with a signed generation, or a taint
-   summary carried in the capability chain?
-2. How should the store detect suffix rollback without an external checkpoint?
-3. What is the subject boundary when two agents share a gateway but must not
-   share taint?
-4. Should a server be able to declare a taint source to the guard, or is that
-   always host policy?
+- A guard imports the shared bits before minting and before forwarding. Newly
+  imported bits are recorded as a `taint_latch` entry with decision `imported`
+  and reason `shared_store`, so the denial can be traced to the read on the
+  other server.
+- A guard writes newly latched bits to the store before forwarding/returning.
+  If the store cannot be read, verified, or written, the guard fails closed.
+- A store for another session or subject, an invalid signature, or malformed
+  JSON fails closed. A token is still bound to one server and one policy; the
+  store carries session lineage, not delegation authority.
+- Rollback to an older valid record is the same custody problem as audit-head
+  rollback: keep the store outside the agent's write reach and use a separate
+  checkpoint if stronger rollback detection is required.
+- The store requires POSIX file locking. It is not a cross-agent delegation
+  protocol: agents that must not share taint need separate sessions/subjects.
 
-Until this is implemented, a deployment that needs cross-server taint must keep
-one guard in front of a multiplexed server or accept per-server taint. Do not
-read the 4.1.0 token binding as cross-server delegation.
+`examples/call-layer/cross_server_demo.py` runs two guards in one session:
+guard A allows `read_email`, guard B imports the taint and denies `send_email`.
+The outbox stays empty and the shared chain verifies. This closes the plan's T4
+target for same-session guards; cross-agent delegation remains outside scope.

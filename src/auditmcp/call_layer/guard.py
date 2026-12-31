@@ -1,6 +1,6 @@
 """Real-client adapter for the signed call layer.
 
-Clients such as OpenCode, Codex, and DeepSeek Harness only speak plain MCP.
+Clients such as OpenCode, Codex, DeepSeek Harness, and Claude Code only speak plain MCP.
 This guard wraps their MCP server, mints a short-lived signed capability token
 for each call, tracks taint from untrusted tool output, and hands every call to
 the same enforcer and audit chain as the standalone proxy.
@@ -28,6 +28,7 @@ from .common import key_fingerprint, load_private_key
 from .errors import CallLayerError, TokenError
 from .policy import SignedCallPolicy
 from .taint import SECRET, UNTRUSTED
+from .taint_store import SharedTaintStore
 
 
 class AutoMintGuard:
@@ -46,6 +47,7 @@ class AutoMintGuard:
         secret_tools: Sequence[str] = (),
         approval_command: str | None = None,
         approval_timeout_seconds: float = 30.0,
+        taint_store_path: str | None = None,
     ) -> None:
         if isinstance(trust_level, bool) or not 0 <= trust_level <= 3:
             raise CallLayerError("trust_level must be in 0..3")
@@ -68,11 +70,53 @@ class AutoMintGuard:
         self.approval_timeout_seconds = approval_timeout_seconds
         self._taint = 0
         self._lock = threading.Lock()
+        self.taint_store: SharedTaintStore | None = None
+        if taint_store_path:
+            self.taint_store = SharedTaintStore(
+                taint_store_path,
+                session_id=session_id,
+                subject=subject,
+                issuer_key=key,
+                issuer_public_hex=policy.issuer_public_key_hex,
+                issuer_fingerprint=policy.issuer_fingerprint,
+            )
+            self._refresh_taint(record=False)
 
     @property
     def taint(self) -> int:
+        self._refresh_taint(record=False)
         with self._lock:
             return self._taint
+
+    def _refresh_taint(self, *, record: bool) -> None:
+        """Import shared-session taint before a decision.
+
+        A tampered or cross-session store raises, which makes the caller fail
+        closed. Imported bits are recorded once in this guard's chain when a
+        record is requested, so a denial shows where its taint came from.
+        """
+
+        if self.taint_store is None:
+            return
+        shared = self.taint_store.read_bits()
+        if not shared:
+            return
+        with self._lock:
+            newly_imported = shared & ~self._taint
+            if not newly_imported:
+                return
+            self._taint |= shared
+            taint = self._taint
+        if record:
+            self.audit.append(
+                event="taint_latch",
+                decision="imported",
+                reason="shared_store",
+                session_id=self.session_id,
+                subject=self.subject,
+                context_taint=taint,
+                policy_sha256=self.policy.sha256,
+            )
 
     def _approve(self, tool: str, arguments: Mapping[str, Any], args_sha: str) -> bool:
         if not self.approval_command:
@@ -113,6 +157,7 @@ class AutoMintGuard:
         return completed.returncode == 0
 
     def mint_token(self, tool: str, arguments: Mapping[str, Any]) -> Mapping[str, Any]:
+        self._refresh_taint(record=True)
         taint = self.taint
         args_sha = canonical_sha256(arguments)
         rule = self.policy.tool(tool)
@@ -139,6 +184,7 @@ class AutoMintGuard:
         )
 
     def _latch(self, tool: str, arguments: Mapping[str, Any]) -> None:
+        self._refresh_taint(record=True)
         rule = self.policy.tool(tool)
         bits = 0
         reasons: list[str] = []
@@ -151,11 +197,14 @@ class AutoMintGuard:
         if bits == 0:
             return
         with self._lock:
-            new_bits = bits & ~self._taint
-            if new_bits == 0:
-                return
-            self._taint |= bits
-            taint = self._taint
+            before = self._taint
+            combined = before | bits
+        if self.taint_store is not None:
+            combined = self.taint_store.add_bits(combined)
+        with self._lock:
+            self._taint = combined
+        if combined == before:
+            return
         self.audit.append(
             event="taint_latch",
             decision="latched",
@@ -164,7 +213,7 @@ class AutoMintGuard:
             subject=self.subject,
             tool=tool,
             arguments_sha256=canonical_sha256(arguments),
-            context_taint=taint,
+            context_taint=combined,
             policy_sha256=self.policy.sha256,
         )
 

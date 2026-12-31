@@ -24,6 +24,7 @@ DOMAIN_POLICY = "auditmcp-call-policy-v1"
 DOMAIN_TOKEN_ROOT = "auditmcp-capability-root-v1"
 DOMAIN_TOKEN_ATTENUATION = "auditmcp-capability-attenuation-v1"
 DOMAIN_AUDIT_HEAD = "auditmcp-call-chain-head-v1"
+DOMAIN_TAINT_STATE = "auditmcp-call-taint-state-v1"
 
 MAX_TOKEN_BYTES = 256 * 1024
 

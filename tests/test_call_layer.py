@@ -25,9 +25,11 @@ from auditmcp.call_layer.common import (
     key_fingerprint,
     load_private_key,
     load_public_key,
+    raw_public_hex,
 )
 from auditmcp.call_layer.enforcer import CallEnforcer, check_argument_rules
-from auditmcp.call_layer.errors import CallPolicyError, TokenError
+from auditmcp.call_layer.errors import CallPolicyError, TaintStoreError, TokenError
+from auditmcp.call_layer.guard import AutoMintGuard
 from auditmcp.call_layer.policy import (
     build_policy_payload,
     load_signed_policy,
@@ -35,6 +37,7 @@ from auditmcp.call_layer.policy import (
     verify_policy_envelope,
 )
 from auditmcp.call_layer.taint import SECRET, UNTRUSTED, TaintEngine
+from auditmcp.call_layer.taint_store import SharedTaintStore
 from auditmcp.sarif import generate_keypair
 from auditmcp.strict_json import canonical_sha256, dumps_pretty
 from tests.conftest import bounded_string, write_descriptor_repo
@@ -219,6 +222,92 @@ def test_policy_builder_applies_explicit_taint_labels(tmp_path: Path) -> None:
             out=tmp_path / "bad-policy.json",
             untrusted_tools=["no_such_tool"],
         )
+
+
+def test_shared_taint_store_is_monotonic_and_rejects_tamper(tmp_path: Path) -> None:
+    issuer = generate_keypair(tmp_path / "issuer")
+    key = load_private_key(issuer.private_key_path)
+    path = tmp_path / "taint-store.json"
+    store = SharedTaintStore(
+        path,
+        session_id="shared-session",
+        subject="agent",
+        issuer_key=key,
+        issuer_public_hex=raw_public_hex(key),
+        issuer_fingerprint=key_fingerprint(key),
+    )
+    assert store.read_bits() == 0
+    assert store.add_bits(UNTRUSTED) == UNTRUSTED
+    assert store.add_bits(0) == UNTRUSTED
+    assert store.add_bits(SECRET) == (UNTRUSTED | SECRET)
+    assert store.read_bits() == (UNTRUSTED | SECRET)
+
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw["bits"] = 0
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(TaintStoreError, match="signature"):
+        store.read_bits()
+
+
+def test_guard_imports_taint_from_shared_store(tmp_path: Path) -> None:
+    policy, _path, issuer_key, _public = _signed_policy(tmp_path)
+    audit_key = generate_keypair(tmp_path / "audit-keys")
+    audit_dir = tmp_path / "audit"
+    chain_a = AuditChain(audit_dir, private_key_path=audit_key.private_key_path)
+    chain_b = AuditChain(audit_dir, private_key_path=audit_key.private_key_path)
+    store_path = tmp_path / "shared-taint.json"
+    guard_a = AutoMintGuard(
+        policy=policy,
+        issuer_key_path=str(issuer_key),
+        audit_chain=chain_a,
+        session_id="shared-session",
+        subject="agent",
+        trust_level=3,
+        untrusted_tools=["read_file"],
+        taint_store_path=str(store_path),
+    )
+    guard_b = AutoMintGuard(
+        policy=policy,
+        issuer_key_path=str(issuer_key),
+        audit_chain=chain_b,
+        session_id="shared-session",
+        subject="agent",
+        trust_level=3,
+        taint_store_path=str(store_path),
+    )
+    guard_a.on_tool_forwarded("read_file", {"path": "workspace/a"})
+    assert guard_a.taint == UNTRUSTED
+    write_args = {"path": "workspace/b", "content": "x"}
+    token = guard_b.mint_token("write_file", write_args)
+    assert token["chain"][-1]["payload"]["context_taint"] == UNTRUSTED
+    enforcer = CallEnforcer(policy, workspace_root=tmp_path)
+    decision = enforcer.evaluate(
+        tool="write_file",
+        arguments=write_args,
+        token_envelope=token,
+        now_ms=_live_now(),
+    )
+    assert not decision.allowed
+    assert decision.reason == "tainted_call_requires_fresh_token"
+
+    # Without the shared store, a second guard has no taint and allows the call.
+    chain_c = AuditChain(audit_dir, private_key_path=audit_key.private_key_path)
+    guard_c = AutoMintGuard(
+        policy=policy,
+        issuer_key_path=str(issuer_key),
+        audit_chain=chain_c,
+        session_id="shared-session",
+        subject="agent",
+        trust_level=3,
+    )
+    unshared = guard_c.mint_token("write_file", write_args)
+    assert unshared["chain"][-1]["payload"]["context_taint"] == 0
+    assert enforcer.evaluate(
+        tool="write_file",
+        arguments=write_args,
+        token_envelope=unshared,
+        now_ms=_live_now(),
+    ).allowed
 
 
 def test_trust_level_never_increases_and_contract_enforced(tmp_path: Path) -> None:

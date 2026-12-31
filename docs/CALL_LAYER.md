@@ -464,6 +464,43 @@ Claude Code is now a recorded integration; Cursor, Cline, and Windsurf remain
 templates. OpenCode, Codex, DeepSeek Harness, and Claude Code are the recorded
 clients.
 
+## Cross-server taint
+
+A guard normally keeps taint in process memory for one upstream server. If one
+session uses two MCP servers, run a guard for each server with the same
+`--session-id`, `--subject`, issuer key, audit directory, and `--taint-store`:
+
+```bash
+# Guard A: mail read server
+auditmcp call-guard ... --session-id shared --taint-store /secure/taint.json \
+  --upstream-cmd "python3 live_server.py --root /demo"
+
+# Guard B: outbound server
+auditmcp call-guard ... --session-id shared --taint-store /secure/taint.json \
+  --upstream-cmd "python3 live_server.py --root /demo"
+```
+
+The generic wrapper reads the same values from `AUDITMCP_SESSION_ID` and
+`AUDITMCP_TAINT_STORE`. The store is signed with the issuer key, updated under
+a POSIX file lock, and only ORs bits. A guard imports the shared bits before
+minting, records an `imported` taint-latch entry in its own audit chain, and
+fails closed if the store is invalid, tampered, for another session/subject, or
+unwritable. A token is still bound to one server; the store carries
+session-level lineage, not cross-agent delegation.
+
+Run the two-guard check:
+
+```bash
+./examples/call-layer/setup_live.sh
+uv run python examples/call-layer/cross_server_demo.py
+```
+
+Expected: guard A allows `read_email`, guard B denies the tainted
+`send_email` as `tainted_call_requires_fresh_token`, the outbox stays empty,
+and the shared audit chain verifies. Rollback to an older valid store has the
+same external-checkpoint limit as audit-head rollback; keep the store outside
+the agent's write reach.
+
 ## The controls in plain terms
 
 | Attack | What the guard does |
@@ -526,12 +563,14 @@ policy should narrow `allowed_hosts` further.
 - **Semantic checks are the policy author's job.** The layer enforces graph
   rules, binding, taint, and signed argument constraints. It is not a content
   classifier for arbitrary SQL or shell strings.
-- **Taint is per guard process, not yet cross-server.** A token is bound to one
-  server and one policy. If a client uses two independent guards for two MCP
-  servers, taint latched in one is not visible to the other. Cross-server taint
-  (the plan's T4 target) is an open design item; see
-  [`SPEC.md`](../SPEC.md#14-cross-server-taint-open-gap). Until it lands, use
-  one guard in front of a multiplexed server or accept per-server taint.
+- **Cross-server taint needs a shared store.** A token is bound to one server
+  and one policy. Guards that front different MCP servers share taint only when
+  they are configured with the same `--session-id`, `--subject`, issuer key, and
+  `--taint-store` path. The store is signed, monotonic, and POSIX-locked; a
+  tampered or cross-session store fails closed. Rollback to an older valid store
+  has the same custody limit as audit-head rollback. It is not a cross-agent
+  delegation protocol; use separate sessions/subjects for agents that must not
+  share taint. See [`SPEC.md`](../SPEC.md#14-cross-server-taint-shared-session-store).
 
 - **Local model quality varies.** The guard either allows or denies the call;
   it does not force a model to select the right tool. Use a model with reliable

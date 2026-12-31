@@ -8,7 +8,8 @@
 # Optional environment:
 #   AUDITMCP_WORKSPACE, AUDITMCP_SUBJECT, AUDITMCP_SESSION_ID,
 #   AUDITMCP_APPROVAL_COMMAND, AUDITMCP_APPROVAL_TIMEOUT, AUDITMCP_TRUST_LEVEL,
-#   AUDITMCP_BIN, AUDITMCP_AUDIT_KEY (defaults under the guard root)
+#   AUDITMCP_TAINT_STORE, AUDITMCP_BIN, AUDITMCP_AUDIT_KEY
+#   (defaults under the guard root)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -50,6 +51,9 @@ ARGS=(
 if [ -n "${AUDITMCP_APPROVAL_COMMAND:-}" ]; then
   ARGS+=(--approval-command "$AUDITMCP_APPROVAL_COMMAND")
   ARGS+=(--approval-timeout "${AUDITMCP_APPROVAL_TIMEOUT:-30.0}")
+fi
+if [ -n "${AUDITMCP_TAINT_STORE:-}" ]; then
+  ARGS+=(--taint-store "$AUDITMCP_TAINT_STORE")
 fi
 if [ -n "${AUDITMCP_AUDIT_KEY:-}" ]; then
   ARGS+=(--audit-key "$AUDITMCP_AUDIT_KEY")
