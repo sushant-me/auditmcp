@@ -7,11 +7,16 @@
 
 **Community threads (Dec 2026):**
 [work-contract layer](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/3215#discussioncomment-20937952),
-[tool-result taint model](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/3093#discussioncomment-20937969).
+[tool-result taint model](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/3093#discussioncomment-20937969),
+[host-authority decisions and receipts](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/3202#discussioncomment-20940326),
+[registry agent-safety thread](https://github.com/modelcontextprotocol/registry/discussions/1603#discussioncomment-20939669),
+[Codex approval-arguments issue](https://github.com/openai/codex/issues/24823#issuecomment-8247808983).
 A new discussion could not be opened from this account because MCP limits new
 GitHub Discussions to repository write access; new ideas start in the MCP
 Contributor Discord. A Security IG or working-group sponsor is the next step
-for a SEP draft.
+for a SEP draft. A demo MCP Bundle is listed in the official registry as
+`io.github.sushant-me/auditmcp-guard-demo`; that is a demo listing, not a
+standards endorsement.
 
 ## 1. Problem
 
