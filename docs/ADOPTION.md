@@ -33,6 +33,22 @@ server wrapper). The live demo uses a real local mail/file server and a
 synthetic inbox; no external network or third-party production server is
 contacted.
 
+To guard an existing stdio server instead of the demo, run the live quickstart:
+
+```bash
+./scripts/quickstart_guard.sh \
+  --upstream-cmd "npx -y @modelcontextprotocol/server-filesystem /home/you/project" \
+  --workspace /home/you/project \
+  --allow-host api.github.com
+```
+
+It pins the live `tools/list`, signs a call policy, creates issuer and audit
+keys under `~/.auditmcp/guard`, and prints the environment for
+`integrations/call-guard-generic.sh`. Generic client templates are in
+[`integrations/generic/`](../integrations/generic/README.md). Review the policy
+and add `--untrusted-tool` for content-returning tools that the classifier
+misses.
+
 The evaluation to reproduce:
 
 ```bash

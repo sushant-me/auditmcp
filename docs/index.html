@@ -6,7 +6,7 @@
 <title>auditmcp: signed, taint-aware call guard for MCP tool calls</title>
 <meta name="description" content="auditmcp audits MCP servers before deployment and guards every tool call with signed capabilities, taint tracking, a fail-closed proxy, and a signed audit chain.">
 <meta property="og:title" content="auditmcp: signed, taint-aware call guard for MCP">
-<meta property="og:description" content="30/30 attacks reach the tool without the layer. 0/30 with it. Real OpenCode, Codex, and DeepSeek Harness integrations.">
+<meta property="og:description" content="30/30 attacks reach the tool without the layer. 0/30 with it. Real OpenCode, Codex, and DeepSeek Harness runs, plus a generic wrapper for any stdio MCP client.">
 <meta property="og:image" content="assets/social-card.png">
 <meta property="og:type" content="website">
 <style>
@@ -83,20 +83,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
 </div></nav>
 
 <header class="hero" id="top"><div class="wrap">
-  <div class="eyebrow">Signed call layer · auditmcp 4.0.1</div>
+  <div class="eyebrow">Signed call layer · auditmcp 4.1.0</div>
   <h1>Your agent can be talked into calling the wrong tool. <em>auditmcp blocks the call.</em></h1>
   <p class="lede">A deterministic, offline guard for MCP <code>tools/call</code>: signed policy, short-lived Ed25519 capability, monotonic taint, fail-closed enforcement, and a signed audit chain.</p>
   <div class="badges">
     <span class="badge"><strong>0/30</strong> attacks reach the tool</span>
     <span class="badge"><strong>20/20</strong> benign calls allowed</span>
-    <span class="badge"><strong>354</strong> tests</span>
+    <span class="badge"><strong>356</strong> tests</span>
     <span class="badge"><strong>Apache-2.0</strong></span>
-    <span class="badge"><strong>306 µs</strong> median verify</span>
+    <span class="badge"><strong>586 µs</strong> median verify</span>
   </div>
   <div class="cta">
     <a class="btn primary" href="#install">Run the live proof</a>
     <a class="btn secondary" href="#video">Watch the Codex UI</a>
-    <a class="btn secondary" href="https://github.com/sushant-me/auditmcp/releases/tag/v4.0.1">Release v4.0.1</a>
+    <a class="btn secondary" href="https://github.com/sushant-me/auditmcp/releases/tag/v4.1.0">Release v4.1.0</a>
   </div>
 </div></header>
 
@@ -107,7 +107,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
     <source src="assets/auditmcp-call-layer-codex-ui.mp4" type="video/mp4">
     Your browser does not support the video tag. <a href="assets/auditmcp-call-layer-codex-ui.mp4">Download the recording</a>.
   </video>
-  <div class="caption">Recorded on auditmcp 4.0.0. The same guard is wired into OpenCode 2.6.7 and DeepSeek Harness. 4.0.1 is the security-hardened build with the same user-visible flow.</div>
+  <div class="caption">Recorded on auditmcp 4.0.0. The same guard is wired into OpenCode 2.6.7 and DeepSeek Harness. 4.0.1 hardened the implementation; 4.1.0 adds any-client setup with the same user-visible flow.</div>
 </div></section>
 
 <section id="how"><div class="wrap">
@@ -132,11 +132,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
       <tr><td><strong>Full signed call layer</strong></td><td class="numcell green"><strong>0 / 30</strong></td><td class="numcell green"><strong>20 / 20</strong></td></tr>
     </tbody>
   </table>
-  <p class="small" style="margin-top:14px">Static path and host rules stop 7 attacks in the taint-disabled row. Taint plus fresh enforcement closes the rest in this corpus. All 50 protected sessions produced valid audit chains. Pure verification: 306 µs median, 552 µs p95.</p>
+  <p class="small" style="margin-top:14px">Static path and host rules stop 7 attacks in the taint-disabled row. Taint plus fresh enforcement closes the rest in this corpus. All 50 protected sessions produced valid audit chains. Pure verification: 586 µs median, 1,051 µs p95 in the final gate run under host load.</p>
   <div class="grid g3" style="margin-top:20px">
     <div class="card"><div class="num green">30/30</div><p>Attacks reached the tool without the layer.</p></div>
     <div class="card"><div class="num green">0/30</div><p>Attacks reached the tool with the full layer.</p></div>
-    <div class="card"><div class="num blue">3</div><p>Real clients run: OpenCode, Codex, DeepSeek Harness.</p></div>
+    <div class="card"><div class="num blue">3+</div><p>Recorded real clients: OpenCode, Codex, DeepSeek Harness. Any stdio client can use the generic wrapper.</p></div>
   </div>
   <p class="small" style="margin-top:18px"><a href="assets/call-layer-evidence.png">Open the offline evidence UI screenshot</a> or <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">read the integration guide</a>.</p>
 </div></section>
@@ -164,9 +164,9 @@ outbox sent.jsonl: absent (attack blocked)
 audit chain: VALID (5 entries)</code></pre>
   <div class="grid g2" style="margin-top:22px">
     <div class="card"><h3>Install as a tool</h3><pre style="margin:10px 0 0"><code>uv tool install git+https://github.com/sushant-me/auditmcp</code></pre></div>
-    <div class="card"><h3>Use your own server</h3><p>Point the client at <code>auditmcp call-guard --policy ... --upstream-cmd "..."</code>. The guard mints tokens internally and strips the capability before forwarding.</p></div>
+    <div class="card"><h3>Use your own server</h3><p>Run <code>scripts/quickstart_guard.sh --upstream-cmd "..."</code> to pin the live tools, sign a policy, and print the client environment. Then point any stdio client at <code>integrations/call-guard-generic.sh</code>.</p></div>
   </div>
-  <p class="small" style="margin-top:18px">Client configs: <a href="https://github.com/sushant-me/auditmcp/tree/main/integrations">OpenCode, Codex, DeepSeek Harness</a>. Full guide: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">docs/CALL_LAYER.md</a>. Adoption checklist: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/ADOPTION.md">docs/ADOPTION.md</a>.</p>
+  <p class="small" style="margin-top:18px">Client configs: <a href="https://github.com/sushant-me/auditmcp/tree/main/integrations">OpenCode, Codex, DeepSeek Harness, and a generic wrapper</a>. Full guide: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/CALL_LAYER.md">docs/CALL_LAYER.md</a>. Adoption checklist: <a href="https://github.com/sushant-me/auditmcp/blob/main/docs/ADOPTION.md">docs/ADOPTION.md</a>.</p>
 </div></section>
 
 <section id="standards"><div class="wrap">
@@ -181,7 +181,7 @@ audit chain: VALID (5 entries)</code></pre>
 </div></section>
 
 <footer><div class="wrap">
-  <div>auditmcp 4.0.1 · Apache-2.0 · <a href="https://github.com/sushant-me/auditmcp">github.com/sushant-me/auditmcp</a></div>
+  <div>auditmcp 4.1.0 · Apache-2.0 · <a href="https://github.com/sushant-me/auditmcp">github.com/sushant-me/auditmcp</a></div>
   <div>Built by Sushant Poudel · Nepal</div>
 </div></footer>
 </body>

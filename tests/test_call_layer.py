@@ -192,6 +192,35 @@ def test_policy_signature_tamper_and_wrong_key_are_rejected(tmp_path: Path) -> N
         load_signed_policy(path, other.public_key_path)
 
 
+def test_policy_builder_applies_explicit_taint_labels(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    write_descriptor_repo(repo, [READ_TOOL], server=True)
+    issuer = generate_keypair(tmp_path / "issuer")
+    policy_path = tmp_path / "call-policy.json"
+    build_call_policy(
+        target=repo,
+        server_id="taint-override",
+        signing_key=issuer.private_key_path,
+        out=policy_path,
+        untrusted_tools=["read_file"],
+        secret_tools=["read_file"],
+    )
+    policy = load_signed_policy(policy_path, issuer.public_key_path)
+    rule = policy.tool("read_file")
+    assert rule is not None
+    assert rule.untrusted_source is True
+    assert rule.secret_source is True
+
+    with pytest.raises(CallPolicyError, match="not policy-bounded"):
+        build_call_policy(
+            target=repo,
+            server_id="taint-override",
+            signing_key=issuer.private_key_path,
+            out=tmp_path / "bad-policy.json",
+            untrusted_tools=["no_such_tool"],
+        )
+
+
 def test_trust_level_never_increases_and_contract_enforced(tmp_path: Path) -> None:
     policy, _path, issuer_key, _public = _signed_policy(tmp_path)
     enforcer = CallEnforcer(policy, workspace_root=tmp_path)

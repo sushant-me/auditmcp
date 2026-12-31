@@ -9,7 +9,7 @@ from typing import Any
 from ..errors import DiscoveryError, LockfileError
 from ..lockfile import load_lockfile, verify_lock
 from ..policy_compiler import classify_tool
-from ..schema_auditor import ToolDefinition, discover_from_repository
+from ..schema_auditor import DiscoveryResult, ToolDefinition, discover_from_repository
 from ..strict_json import canonical_sha256, dumps_pretty
 from .common import key_fingerprint, load_private_key, raw_public_hex
 from .errors import CallPolicyError
@@ -24,6 +24,8 @@ def default_tool_rule(
     allowed_hosts: Sequence[str] = (),
     max_amount: int | float | None = None,
     max_bytes: int | None = None,
+    untrusted_tools: Sequence[str] = (),
+    secret_tools: Sequence[str] = (),
 ) -> dict[str, Any] | None:
     profile = classify_tool(tool)
     if profile.kind == "unclassified" and not include_unclassified:
@@ -64,14 +66,16 @@ def default_tool_rule(
         "outbound": bool(profile.outbound),
         "arg_rules": arg_rules,
     }
-    if profile.kind == "untrusted":
+    if profile.kind == "untrusted" or tool.name in untrusted_tools:
         rule["untrusted_source"] = True
+    if tool.name in secret_tools:
+        rule["secret_source"] = True
     return rule
 
 
 def build_call_policy(
     *,
-    target: Path,
+    target: Path | None = None,
     lockfile: Path | None = None,
     server_id: str,
     signing_key: Path,
@@ -83,14 +87,29 @@ def build_call_policy(
     include_unclassified: bool = False,
     max_token_ttl_ms: int = 60_000,
     fresh_ttl_ms: int = 15_000,
+    discovery: DiscoveryResult | None = None,
+    untrusted_tools: Sequence[str] = (),
+    secret_tools: Sequence[str] = (),
 ) -> dict[str, Any]:
-    target = target.expanduser().resolve()
-    root = target if target.is_dir() else target.parent
-    discovery = discover_from_repository(target)
+    if discovery is None:
+        if target is None:
+            raise CallPolicyError("target is required when discovery is not provided")
+        target = target.expanduser().resolve()
+        discovery = discover_from_repository(target)
+    root = (
+        target
+        if target is not None and target.is_dir()
+        else (target.parent if target is not None else None)
+    )
     tools = sorted(discovery.tools, key=lambda tool: tool.name)
     if not tools:
         raise DiscoveryError("no MCP tools were discovered; refusing to sign an empty policy")
-    lock_path = lockfile.expanduser().resolve() if lockfile else root / "mcp-lock.json"
+    if lockfile is not None:
+        lock_path = lockfile.expanduser().resolve()
+    elif root is not None:
+        lock_path = root / "mcp-lock.json"
+    else:
+        raise CallPolicyError("--lockfile is required when tools are discovered live")
     try:
         lock = load_lockfile(lock_path)
     except LockfileError as exc:
@@ -114,6 +133,8 @@ def build_call_policy(
             allowed_hosts=allowed_hosts,
             max_amount=max_amount,
             max_bytes=max_bytes,
+            untrusted_tools=untrusted_tools,
+            secret_tools=secret_tools,
         )
         if rule is None:
             excluded.append(tool.name)
@@ -121,6 +142,11 @@ def build_call_policy(
         tool_rules[tool.name] = rule
     if not tool_rules:
         raise CallPolicyError("no policy-bounded tools remain; refusing to sign an empty policy")
+    unknown = sorted((set(untrusted_tools) | set(secret_tools)) - set(tool_rules))
+    if unknown:
+        raise CallPolicyError(
+            "taint label override names are not policy-bounded tools: " + ", ".join(unknown)
+        )
     payload = build_policy_payload(
         server_id=server_id,
         tools_digest=lock.tools_digest,

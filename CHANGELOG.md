@@ -1,5 +1,36 @@
 # Changelog
 
+## 4.1.0 - 2026-12-31 (Any-client setup)
+
+Adoption features for the signed call layer. Token, taint, proxy, and audit
+verification semantics are unchanged from 4.0.1.
+
+- Generic client wrapper: `integrations/call-guard-generic.sh` runs the guard
+  for any stdio MCP server. Templates for the common `mcpServers` JSON shape
+  (Claude Code, Cursor, Cline, Windsurf) and Codex TOML are in
+  `integrations/generic/`.
+- Live policy discovery: `call-policy` now accepts `--stdio-cmd` or
+  `--http-url` with `--lockfile`, so a policy can be signed from a real
+  server's `tools/list` without a repository checkout. The signed
+  `tools_digest` still has to match the pinned lockfile.
+- One-command setup: `scripts/quickstart_guard.sh` creates issuer and audit
+  keys, pins the live catalog, signs the policy, and prints the client
+  environment. It keeps existing keys and audit logs on `--force`.
+- Explicit taint labels: `call-policy --untrusted-tool NAME` and
+  `--secret-tool NAME` (also on the quickstart) mark tools the classifier does
+  not recognize as content or secret sources. Unknown or excluded names fail
+  closed.
+- Docs: generic client integration, an existing-server quickstart, and an
+  updated adoption guide. `docs/CALL_LAYER.md` documents the new flags.
+
+### Verification
+
+- Local check on 2026-12-31 with `@modelcontextprotocol/server-filesystem`
+  2.6.0 (18 tools): `read_text_file` allowed, `write_file` denied after the
+  taint latch, output absent, 5-entry audit chain valid. This is one local
+  server, not a production benchmark.
+- New tests cover live stdio policy creation and explicit taint overrides.
+
 ## 4.0.1 - 2026-12-31 (Security hardening)
 
 Security fixes from an independent review of the 4.0.0 call layer:

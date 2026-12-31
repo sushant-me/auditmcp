@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-31T06:37:29.134138Z",
+  "generated_at": "2026-12-31T07:21:53.588993Z",
   "tool": {
     "name": "auditmcp",
-    "version": "4.0.1"
+    "version": "4.1.0"
   },
   "environment": {
     "platform": "Linux-7.3.10-6-omarchy-x86_64-with-glibc2.44",
@@ -89,43 +89,43 @@
   "latency": {
     "pure_verify_allowed": {
       "n": 2000,
-      "median_us": 305.78,
-      "p95_us": 552.11,
-      "p99_us": 760.64,
-      "max_us": 1682.75
+      "median_us": 586.27,
+      "p95_us": 1050.74,
+      "p99_us": 1328.38,
+      "max_us": 2992.2
     },
     "pure_verify_tainted_deny": {
       "n": 2000,
-      "median_us": 198.96,
-      "p95_us": 348.29,
-      "p99_us": 515.7,
-      "max_us": 2679.24
+      "median_us": 304.54,
+      "p95_us": 504.12,
+      "p99_us": 637.51,
+      "max_us": 859.27
     },
     "audit_append_no_fsync": {
       "n": 2000,
-      "median_us": 982.25,
-      "p95_us": 2143.44,
-      "p99_us": 4138.19,
-      "max_us": 27994.32
+      "median_us": 2055.36,
+      "p95_us": 3436.52,
+      "p99_us": 6295.76,
+      "max_us": 71715.26
     },
     "audit_append_fsync": {
       "n": 100,
-      "median_us": 464.72,
-      "p95_us": 912.91,
-      "p99_us": 1421.38,
-      "max_us": 1699.61
+      "median_us": 1041.07,
+      "p95_us": 1671.24,
+      "p99_us": 2734.47,
+      "max_us": 4778.31
     },
     "roundtrip_direct_ms": {
       "n": 60,
-      "median_ms": 0.043,
-      "p95_ms": 0.071,
-      "max_ms": 0.132
+      "median_ms": 0.143,
+      "p95_ms": 0.329,
+      "max_ms": 0.573
     },
     "roundtrip_proxy_ms": {
       "n": 60,
-      "median_ms": 2.176,
-      "p95_ms": 5.582,
-      "max_ms": 7.424
+      "median_ms": 4.595,
+      "p95_ms": 7.807,
+      "max_ms": 13.209
     }
   },
   "cases": [
@@ -848,5 +848,5 @@
       "audit_count": 3
     }
   ],
-  "wall_seconds": 48.64
+  "wall_seconds": 98.34
 }

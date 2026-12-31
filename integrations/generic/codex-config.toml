@@ -1,0 +1,12 @@
+# Codex config for the generic auditmcp guard wrapper.
+# Replace /home/you paths and the upstream command, then run:
+#   codex mcp add audit -- bash /home/you/auditmcp/integrations/call-guard-generic.sh
+[mcp_servers.audit]
+command = "bash"
+args = ["/home/you/auditmcp/integrations/call-guard-generic.sh"]
+
+[mcp_servers.audit.env]
+AUDITMCP_GUARD_ROOT = "/home/you/.auditmcp/guard"
+AUDITMCP_UPSTREAM_CMD = "npx -y @modelcontextprotocol/server-filesystem /home/you/project"
+AUDITMCP_WORKSPACE = "/home/you/project"
+AUDITMCP_SESSION_ID = "codex"

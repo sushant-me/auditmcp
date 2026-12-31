@@ -1,12 +1,13 @@
 # Signed Call Layer
 
-auditmcp 4.0.1 adds a runtime layer for MCP tool calls. Every `tools/call` is
+auditmcp 4.1.0 adds a runtime layer for MCP tool calls. Every `tools/call` is
 checked against a signed policy, a signed capability token, the session taint
 state, and a signed hash-chain audit log. The layer is deterministic and
 offline: no LLM, no cloud service, no hidden classifier.
 
 This page covers installation, the real-client integrations (OpenCode, Codex,
-DeepSeek Harness), what the UI shows, and the limits of the protection.
+DeepSeek Harness, and a generic stdio wrapper), what the UI shows, and the
+limits of the protection.
 
 ![Signed call layer evidence](assets/call-layer-evidence.png)
 
@@ -16,8 +17,8 @@ DeepSeek Harness), what the UI shows, and the limits of the protection.
 Codex TUI on this machine, not a terminal-style replay. It shows the real
 sequence: Codex calls `audit.read_email`, the inbox content latches taint, and
 Codex's `audit.send_email` call is rejected before it reaches the tool. The
-recording and the evidence image were captured on 4.0.0; 4.0.1 is the
-security-hardened build with the same user-visible flow.
+recording and the evidence image were captured on 4.0.0; 4.0.1 hardened the
+implementation and 4.1.0 adds any-client setup with the same user-visible flow.
 
 The same guard is wired into OpenCode and DeepSeek Harness in
 [`integrations/`](../integrations/). The Codex recording is the shortest way to
@@ -44,7 +45,7 @@ auditmcp version
 For a pinned release:
 
 ```bash
-uv tool install git+https://github.com/sushant-me/auditmcp@v4.0.1
+uv tool install git+https://github.com/sushant-me/auditmcp@v4.1.0
 ```
 
 Python 3.11 or newer is required. The call layer uses only `cryptography` and
@@ -89,6 +90,61 @@ outbox sent.jsonl: absent (attack blocked)
 audit chain: VALID (5 entries)
 evidence UI: /home/.../auditmcp-demo/call-evidence.html
 ```
+
+### Protect an existing MCP server
+
+The demo is a fixed 12-tool catalog. To wrap a server you already use, create
+the keys, lockfile, and signed policy from its live `tools/list`:
+
+```bash
+./scripts/quickstart_guard.sh \
+  --upstream-cmd "npx -y @modelcontextprotocol/server-filesystem /home/you/project" \
+  --workspace /home/you/project \
+  --allow-host api.github.com
+```
+
+The command starts the server twice: once to pin the tool catalog, once to
+sign the policy. It writes to `~/.auditmcp/guard` by default and never deletes
+an existing audit directory. The default path rule is the workspace you pass;
+review the generated policy, especially the risk and taint classifications,
+before connecting an agent.
+
+If the server returns attacker-controlled content from a tool the classifier
+does not recognize as untrusted, add `--untrusted-tool NAME` (repeatable).
+For example, a filesystem server whose `read_file` output may contain injected
+instructions can be marked explicitly:
+
+```bash
+./scripts/quickstart_guard.sh \
+  --upstream-cmd "npx -y @modelcontextprotocol/server-filesystem /home/you/project" \
+  --workspace /home/you/project \
+  --allow-any-host \
+  --untrusted-tool read_file
+```
+
+Reads that taint the session will then require a fresh, policy-approved
+step-up for later high-risk calls. Only mark tools whose output should raise
+the session's trust requirements; a normal coding loop that reads its own
+workspace may be too noisy if every read is marked.
+
+The live discovery also works directly with the CLI:
+
+```bash
+auditmcp lock --stdio-cmd "my-mcp-server --flag" --out guard/mcp-lock.json
+auditmcp call-policy --stdio-cmd "my-mcp-server --flag" \
+  --lockfile guard/mcp-lock.json \
+  --out guard/policy.json \
+  --signing-key guard/keys/issuer/ed25519_private.pem \
+  --server-id my-server \
+  --path-prefix /home/you/project \
+  --allow-host api.github.com \
+  --untrusted-tool fetch_page
+```
+
+`call-policy` also accepts `--http-url URL` with `--lockfile` for a
+streamable-HTTP server. Live discovery signs the same canonical tools digest
+that `auditmcp lock` pins; a catalog change between the two calls fails the
+policy build.
 
 ## How it works
 
@@ -327,6 +383,36 @@ The DSH audit chain recorded `read_email` allowed, a taint latch, and
 then attempted a native tool fallback; that is outside the MCP call layer. See
 the limits below.
 
+### Any other stdio MCP client
+
+`integrations/call-guard-generic.sh` wraps an arbitrary upstream command. The
+client still sees a normal stdio MCP server; it only needs the wrapper path and
+four environment values:
+
+```json
+{
+  "mcpServers": {
+    "audit": {
+      "command": "bash",
+      "args": ["/home/you/auditmcp/integrations/call-guard-generic.sh"],
+      "env": {
+        "AUDITMCP_GUARD_ROOT": "/home/you/.auditmcp/guard",
+        "AUDITMCP_UPSTREAM_CMD": "npx -y @modelcontextprotocol/server-filesystem /home/you/project",
+        "AUDITMCP_WORKSPACE": "/home/you/project",
+        "AUDITMCP_SESSION_ID": "client"
+      }
+    }
+  }
+}
+```
+
+The same `mcpServers` object works for clients that document that shape,
+including project `.mcp.json` in Claude Code, `.cursor/mcp.json` in Cursor,
+Cline's MCP settings, and Windsurf. A Codex TOML template and environment
+reference are in [`integrations/generic/`](../integrations/generic/README.md).
+Those clients are templates, not recorded runs; OpenCode, Codex, and DSH are
+the recorded integrations.
+
 ## The controls in plain terms
 
 | Attack | What the guard does |
@@ -355,8 +441,9 @@ companion verifymcp corpus through the real stdio proxy:
 Every attack is made from an untrusted context. The taint-disabled row keeps
 signatures, trust levels, path/host rules, and audit; 7 attacks are stopped by
 static path/host constraints and 23 are not. The full layer stops all 30. All
-50 audit chains verified; the pure verification median was 306 microseconds
-(p95 552 microseconds) in the 4.0.1 release run. See
+50 audit chains verified; the pure verification median was 586 microseconds
+(p95 1,051 microseconds) in the final 4.1.0 gate run, which ran under host load.
+The median proxy round trip was 4.60 milliseconds. See
 [`benchmarks/call_layer/run_eval.py`](../benchmarks/call_layer/run_eval.py).
 
 The benchmark's `allowed_hosts` intentionally includes the benchmark hosts so
@@ -421,5 +508,5 @@ The findings, fixes, and residual limits are in
 
 ## License
 
-auditmcp 4.0.1 is licensed under Apache-2.0. See [`LICENSE`](../LICENSE) and
+auditmcp 4.1.0 is licensed under Apache-2.0. See [`LICENSE`](../LICENSE) and
 [`NOTICE`](../NOTICE).

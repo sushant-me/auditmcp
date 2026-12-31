@@ -2,7 +2,7 @@
 
 **Status:** draft for discussion
 **Version:** 0.1 (31 December 2026)
-**Reference implementation:** auditmcp 4.0.1 (`auditmcp/call_layer/`)
+**Reference implementation:** auditmcp 4.1.0 (`auditmcp/call_layer/`)
 **Companion documents:** `SPEC.md`, `docs/CALL_LAYER.md`
 
 **Community threads (Dec 2026):**
@@ -250,7 +250,7 @@ missing line, trailing data, or a signature mismatch.
 
 ## 9. Reference Implementation
 
-auditmcp 4.0.1 implements this draft in `src/auditmcp/call_layer/` and ships:
+auditmcp 4.1.0 implements this draft in `src/auditmcp/call_layer/` and ships:
 
 - a signed policy builder from a locked MCP catalog;
 - root capability minting and attenuation;

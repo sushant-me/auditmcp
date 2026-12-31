@@ -12,7 +12,7 @@ from auditmcp.config_scanner import RegistryOptions
 from auditmcp.errors import EXIT_FAIL_CLOSED
 from auditmcp.pipeline import ScanOptions, run_scan
 from auditmcp.sandbox import SandboxConfig
-from auditmcp.sarif import verify_attestation
+from auditmcp.sarif import generate_keypair, verify_attestation
 from auditmcp.strict_json import loads_strict
 
 from .conftest import SNAPSHOT, bounded_string, write_descriptor_repo, write_raw_server
@@ -265,7 +265,7 @@ def test_cli_input_errors_are_nonzero(tmp_path: Path) -> None:
 
 def test_cli_version(capsys) -> None:
     assert main(["version"]) == 0
-    assert "auditmcp 4.0.1" in capsys.readouterr().out
+    assert "auditmcp 4.1.0" in capsys.readouterr().out
     with pytest.raises(SystemExit) as exc:
         main(["--version"])
     assert exc.value.code == 0
@@ -338,6 +338,44 @@ def test_stdio_lock_and_scan_cli(tmp_path: Path) -> None:
     assert report["stages"]["schema"]["source_kind"] == "stdio"
     assert report["stages"]["config"]["status"] == "skipped_no_repository"
     assert report["stages"]["policy"]["status"] == "emitted"
+
+
+def test_call_policy_cli_with_live_stdio_discovery(tmp_path: Path) -> None:
+    server_repo = write_raw_server(
+        tmp_path / "live",
+        [READ_TOOL],
+        'return "ok"',
+    )
+    lock_path = tmp_path / "live-lock.json"
+    command = f"{sys.executable} {server_repo / 'server.py'}"
+    assert main(["lock", "--stdio-cmd", command, "--out", str(lock_path)]) == 0
+    issuer = generate_keypair(tmp_path / "issuer")
+    policy_path = tmp_path / "call-policy.json"
+    code = main(
+        [
+            "call-policy",
+            "--stdio-cmd",
+            command,
+            "--lockfile",
+            str(lock_path),
+            "--out",
+            str(policy_path),
+            "--signing-key",
+            str(issuer.private_key_path),
+            "--server-id",
+            "live-stdio-server",
+            "--path-prefix",
+            "workspace",
+        ]
+    )
+    assert code == 0
+    from auditmcp.call_layer.policy import verify_policy_envelope
+
+    signed = verify_policy_envelope(
+        json.loads(policy_path.read_text(encoding="utf-8")), issuer.public_key_path
+    )
+    assert signed.server_id == "live-stdio-server"
+    assert "read_file" in signed.tools
 
 
 async def test_pipeline_in_memory_digest_is_stable(tmp_path: Path) -> None:

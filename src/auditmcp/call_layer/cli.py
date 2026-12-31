@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import secrets
 import shlex
@@ -13,6 +14,7 @@ from typing import Any
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from ..errors import EXIT_FAIL_CLOSED, EXIT_FINDINGS, EXIT_OK, UsageError
+from ..schema_auditor import discover_http_tools, discover_stdio_tools
 from ..strict_json import canonical_sha256, dumps_pretty, loads_strict
 from .audit_chain import AuditChain, ChainVerification, verify_chain, verify_chain_dir
 from .builder import build_call_policy
@@ -41,9 +43,11 @@ CALL_PREFIX = "call-"
 def add_subparsers(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     policy = subparsers.add_parser(
         "call-policy",
-        help="build and sign a runtime call policy from a target and its mcp-lock.json",
+        help="build and sign a runtime call policy from a target, stdio command, or HTTP URL",
     )
-    policy.add_argument("target")
+    policy.add_argument("target", nargs="?")
+    policy.add_argument("--stdio-cmd", help="MCP stdio server command (quoted string)")
+    policy.add_argument("--http-url", help="streamable-HTTP MCP endpoint")
     policy.add_argument("--lockfile")
     policy.add_argument("--out", required=True)
     policy.add_argument("--signing-key", required=True)
@@ -53,6 +57,18 @@ def add_subparsers(subparsers: argparse._SubParsersAction[argparse.ArgumentParse
     policy.add_argument("--max-bytes", type=int)
     policy.add_argument("--path-prefix", action="append", default=[])
     policy.add_argument("--include-unclassified", action="store_true")
+    policy.add_argument(
+        "--untrusted-tool",
+        action="append",
+        default=[],
+        help="mark a policy-bounded tool as an untrusted content source (repeatable)",
+    )
+    policy.add_argument(
+        "--secret-tool",
+        action="append",
+        default=[],
+        help="mark a policy-bounded tool as a secret source (repeatable)",
+    )
     policy.add_argument("--max-token-ttl-ms", type=int, default=60_000)
     policy.add_argument("--fresh-ttl-ms", type=int, default=15_000)
 
@@ -219,8 +235,29 @@ def _parse_taint(value: str) -> int:
 
 
 def _call_policy(args: argparse.Namespace) -> int:
-    target = Path(args.target).expanduser().resolve()
-    server_id = args.server_id or (target.name if target.is_dir() else target.stem)
+    target = Path(args.target).expanduser().resolve() if args.target else None
+    sources = sum(item is not None for item in (target, args.stdio_cmd, args.http_url))
+    if sources != 1:
+        raise UsageError("call-policy requires exactly one of TARGET, --stdio-cmd, or --http-url")
+    discovery = None
+    live = args.stdio_cmd is not None or args.http_url is not None
+    if live and not args.lockfile:
+        raise UsageError("--lockfile is required with --stdio-cmd or --http-url")
+    if args.stdio_cmd is not None:
+        try:
+            command = tuple(shlex.split(args.stdio_cmd))
+        except ValueError as exc:
+            raise UsageError(f"--stdio-cmd: invalid shell quoting: {exc}") from exc
+        if not command:
+            raise UsageError("--stdio-cmd must not be empty")
+        discovery = asyncio.run(discover_stdio_tools(command))
+        server_id = args.server_id or "mcp-stdio"
+    elif args.http_url is not None:
+        discovery = asyncio.run(discover_http_tools(args.http_url))
+        server_id = args.server_id or "mcp-http"
+    else:
+        assert target is not None
+        server_id = args.server_id or (target.name if target.is_dir() else target.stem)
     summary = build_call_policy(
         target=target,
         lockfile=Path(args.lockfile).expanduser() if args.lockfile else None,
@@ -234,6 +271,9 @@ def _call_policy(args: argparse.Namespace) -> int:
         include_unclassified=args.include_unclassified,
         max_token_ttl_ms=args.max_token_ttl_ms,
         fresh_ttl_ms=args.fresh_ttl_ms,
+        discovery=discovery,
+        untrusted_tools=args.untrusted_tool,
+        secret_tools=args.secret_tool,
     )
     print(f"call policy written: {summary['out']}")
     print(f"server_id: {summary['server_id']}")

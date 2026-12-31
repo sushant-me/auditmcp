@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full local verification gate for auditmcp v4.0.1.
+# Full local verification gate for auditmcp v4.1.0.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
