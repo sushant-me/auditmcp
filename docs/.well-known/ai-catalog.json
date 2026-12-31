@@ -1,0 +1,37 @@
+{
+  "specVersion": "0.9",
+  "host": {
+    "identifier": "https://sushant-me.github.io/auditmcp/",
+    "displayName": "auditmcp",
+    "documentationUrl": "https://github.com/sushant-me/auditmcp"
+  },
+  "entries": [
+    {
+      "type": "application/mcp-server+json",
+      "identifier": "https://sushant-me.github.io/auditmcp/ids/auditmcp-guard-demo/server-json",
+      "displayName": "auditmcp Call Guard Demo",
+      "description": "Taint-aware signed call guard demo for MCP tool calls.",
+      "data": {
+        "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+        "name": "io.github.sushant-me/auditmcp-guard-demo",
+        "title": "auditmcp Call Guard Demo",
+        "description": "Taint-aware signed call guard demo for MCP tool calls",
+        "repository": {
+          "url": "https://github.com/sushant-me/auditmcp",
+          "source": "github"
+        },
+        "version": "4.1.0",
+        "packages": [
+          {
+            "registryType": "mcpb",
+            "identifier": "https://github.com/sushant-me/auditmcp/releases/download/v4.1.0/auditmcp-guard-demo-4.1.0.mcpb",
+            "fileSha256": "1a9c038a98053e568e8f188882356175721b86971525190c4aed7fe3f82fe543",
+            "transport": {
+              "type": "stdio"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
